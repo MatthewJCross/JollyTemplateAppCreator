@@ -1,0 +1,132 @@
+using __NS__.Game;
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Input;
+
+namespace __NS__
+{
+    public partial class MainWindow : Window
+    {
+        private __NS__Game? _game;
+        private bool _closing;
+        
+        public MainWindow()
+        {
+            InitializeComponent();
+            Loaded += MainWindow_Loaded;
+            Closing += MainWindow_Closing;
+            StateChanged += MainWindow_StateChanged;
+            UpdateWindowButtons();
+        }
+
+
+
+        #region Window Commands
+        private void CommandBinding_CanExecute(object sender, CanExecuteRoutedEventArgs e)
+        {
+            e.CanExecute = true;
+            e.Handled = true;
+        }
+
+        private void CommandBinding_Executed_Close(object sender, ExecutedRoutedEventArgs e)
+        {
+            SystemCommands.CloseWindow(this);
+        }
+
+        private void CommandBinding_Executed_Minimize(object sender, ExecutedRoutedEventArgs e)
+        {
+            SystemCommands.MinimizeWindow(this);
+        }
+
+        private void CommandBinding_Executed_Maximize(object sender, ExecutedRoutedEventArgs e)
+        {
+            SystemCommands.MaximizeWindow(this);
+        }
+
+        private void CommandBinding_Executed_Restore(object sender, ExecutedRoutedEventArgs e)
+        {
+            SystemCommands.RestoreWindow(this);
+        }
+        #endregion
+
+        #region Window State
+        private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            Loaded -= MainWindow_Loaded;
+
+            try
+            {
+                await GameView.WaitForReadyAsync();
+
+                if (_closing)
+                {
+                    return;
+                }
+
+                _game = new __NS__Game(GameView);
+                _game.Start();
+
+                StatusText.Text = "Jolly2DEngine initialised. Ready.";
+            }
+            catch (Exception ex)
+            {
+                if (_closing)
+                {
+                    return;
+                }
+
+                StatusText.Text = "Graphics initialisation failed.";
+                MessageBox.Show(this, ex.Message, "__NS__", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        private void MainWindow_Closing(object? sender, CancelEventArgs e)
+        {
+            _closing = true;
+
+            if (_game is null)
+            {
+                return;
+            }
+
+            _game.Stop();
+            if ((object)_game is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+            _game = null;
+        }
+
+        private void MainWindow_StateChanged(object? sender, EventArgs e)
+        {
+            UpdateWindowButtons();
+        }
+
+        private void UpdateWindowButtons()
+        {
+            if (WindowState == WindowState.Maximized)
+            {
+                MaximizeButton.Visibility = Visibility.Collapsed;
+                RestoreButton.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                MaximizeButton.Visibility = Visibility.Visible;
+                RestoreButton.Visibility = Visibility.Collapsed;
+            }
+        }
+        #endregion
+
+        #region Status Bar
+        public void SetStatus(string message)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.Invoke(() => SetStatus(message));
+                return;
+            }
+
+            StatusText.Text = message;
+        }
+        #endregion
+    }
+}

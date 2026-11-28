@@ -1,0 +1,33 @@
+using Jolly2DEngine.Core;
+using Jolly2DEngine.Rendering.DirectX;
+
+namespace __NS__.Game
+{
+    internal class __NS__Game : JollyGame
+    {
+        private readonly DirectXControl _gameView;
+
+        private DirectXJollyRenderer? _renderer;
+
+        public __NS__Game(DirectXControl gameView)
+        {
+            _gameView = gameView ?? throw new ArgumentNullException(nameof(gameView));
+            GameLoopFPS = 200.0;
+            RenderFPS = 50.0;
+        }
+
+        protected override void OnInitialize()
+        {
+            _renderer = new DirectXJollyRenderer(_gameView);
+        }
+
+        protected override void OnUpdate(JollyGameTime gameTime)
+        {
+        }
+
+        protected override void OnShutdown()
+        {
+            _renderer = null;
+        }
+    }
+}

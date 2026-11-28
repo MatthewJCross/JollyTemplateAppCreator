@@ -1,0 +1,6 @@
+namespace __NS__
+{
+    public partial class App : System.Windows.Application
+    {
+    }
+}

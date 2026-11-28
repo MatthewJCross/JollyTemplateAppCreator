@@ -1,0 +1,6 @@
+namespace __NS__.ViewModels
+{
+    public sealed class MainViewModel
+    {
+    }
+}

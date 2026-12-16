@@ -3,10 +3,34 @@ using System.Text.RegularExpressions;
 
 namespace JollyTemplateAppCreator
 {
+    public sealed class StarterOptions
+    {
+        public bool Mvvm { get; set; } = true;
+        public bool Relay { get; set; } = true;
+        public bool Async { get; set; } = true;
+        public bool Logging { get; set; } = true;
+        public bool LogViewer { get; set; } = true;
+        public bool Settings { get; set; } = true;
+        public bool WindowState { get; set; } = true;
+        public bool Exceptions { get; set; } = true;
+        public bool Dialogs { get; set; } = true;
+        public bool Status { get; set; } = true;
+        public string Description { get; set; } = "A WPF desktop application.";
+        public string Version { get; set; } = "1.0.0";
+        public string Author { get; set; } = "";
+    }
+
     public static class Generator
     {
-        public static string Create(string name, string folder, string icon, bool includeEngine, bool unsafeCode, bool multicolorHeading = false)
+        public static string Create(string name, string folder, string icon, bool includeEngine, bool unsafeCode, bool multicolorHeading = false, bool includeAbout = true, StarterOptions? options = null)
         {
+            options ??= new StarterOptions();
+            if (!Version.TryParse(options.Version, out var version) || version.Build < 0 || version.Major > 65534 || version.Minor > 65534 || version.Build > 65534 || version.Revision > 65534)
+            {
+                throw new ArgumentException("Enter a valid three or four part version.");
+            }
+
+            string Xml(string value) => System.Security.SecurityElement.Escape(value) ?? "";
             if (!Regex.IsMatch(name, @"^[A-Za-z_][A-Za-z0-9_]*$") || IsReservedKeyword(name))
             {
                 throw new ArgumentException("Use a valid C# project name, e.g. JollyExample.");
@@ -17,10 +41,7 @@ namespace JollyTemplateAppCreator
                 throw new ArgumentException("Select an existing destination folder.");
             }
 
-            var sourceIcon = string.IsNullOrWhiteSpace(icon)
-                ? Path.Combine(AppContext.BaseDirectory, "Resources", "App.ico")
-                : icon;
-
+            var sourceIcon = string.IsNullOrWhiteSpace(icon) ? Path.Combine(AppContext.BaseDirectory, "Resources", "App.ico") : icon;
             if (!File.Exists(sourceIcon) || !sourceIcon.EndsWith(".ico", StringComparison.OrdinalIgnoreCase))
             {
                 throw new ArgumentException("Select an ICO file.");
@@ -34,13 +55,15 @@ namespace JollyTemplateAppCreator
 
             var stage = Path.Combine(folder, ".jolly-" + Guid.NewGuid().ToString("N"));
             var project = Path.Combine(stage, name);
-
             string Template(string file)
             {
                 return File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Templates", file + ".txt"))
                     .Replace("__NS__", name)
                     .Replace("__NAME__", name)
-                    .Replace("__HEADING__", string.Join("", HeadingParts(name, multicolorHeading).Select(part =>
+                    .Replace("__VERSION__", Xml(options.Version))
+                    .Replace("__AUTHOR__", Xml(options.Author))
+                    .Replace("__DESCRIPTION__", Xml(options.Description))
+                    .Replace("__HEADING__", string.Join("\n                        ", HeadingParts(name, multicolorHeading).Select(part =>
                         $"<Run Text=\"{System.Security.SecurityElement.Escape(part.Text)}\" Foreground=\"{part.Color}\"/>")));
             }
 
@@ -54,22 +77,53 @@ namespace JollyTemplateAppCreator
             try
             {
                 Directory.CreateDirectory(project);
-
-                Write(name + ".csproj", Template(includeEngine ? "ProjectEngine" : "Project")
-                    .Replace("__UNSAFE__", unsafeCode ? "true" : "false"));
-
+                Write(name + ".csproj", Template(includeEngine ? "ProjectEngine" : "Project").Replace("__UNSAFE__", unsafeCode ? "true" : "false"));
                 Write("App.xaml", Template("App"));
-                Write("App.xaml.cs", Template("AppCode"));
+                Write("App.xaml.cs", Template("AppCode").Replace("__STARTUP__", (options.Exceptions ? "            Services.ExceptionService.Attach(this);\n" : "") + (options.Logging || options.LogViewer ? "            Services.Logger.Info(\"Application started\");" : "")));
+                if (options.Mvvm)
+                    Write("Core/ObservableObject.cs", Template("ObservableObject"));
+
+                if (options.Relay)
+                    Write("Core/RelayCommand.cs", Template("RelayCommand"));
+
+                if (options.Async)
+                    Write("Core/AsyncRelayCommand.cs", Template("AsyncRelayCommand"));
+
+                if (options.Logging || options.LogViewer)
+                    Write("Services/Logger.cs", Template("Logger"));
+
+                if (options.LogViewer)
+                    Write("Services/LogViewer.cs", Template("LogViewer"));
+
+                if (options.Settings || options.WindowState)
+                    Write("Services/SettingsService.cs", Template("SettingsService"));
+
+                if (options.WindowState)
+                    Write("Services/WindowStateService.cs", Template("WindowStateService"));
+
+                if (options.Dialogs)
+                    Write("Services/DialogService.cs", Template("DialogService"));
+
+                if (options.Status)
+                    Write("Services/StatusService.cs", Template("StatusService"));
+
+                if (options.Exceptions)
+                    Write("Services/ExceptionService.cs", Template("ExceptionService").Replace("__REPORT__", options.Logging || options.LogViewer ? "Logger.Fatal(\"Unhandled exception\", exception);" : "System.Diagnostics.Debug.WriteLine(exception);"));
+
                 Write("Themes/DarkTheme.xaml", Template("DarkTheme"));
                 Write("Themes/ButtonTheme.xaml", Template("ButtonTheme"));
-                Write("MainWindow.xaml", Template(includeEngine ? "WindowEngine" : "Window"));
-                Write("MainWindow.xaml.cs", Template(includeEngine ? "CodeEngine" : "Code"));
+                Write("MainWindow.xaml", Template(includeEngine ? "WindowEngine" : "Window").Replace("__LOG_MENU__", options.LogViewer ? "<MenuItem Header=\"Application log\" Click=\"ShowLog\"/>" : "").Replace("__PROGRESS__", options.Status ? "<ProgressBar x:Name=\"StatusProgress\" Width=\"100\" Height=\"8\" Margin=\"12,0\" Visibility=\"Collapsed\"/>" : "").Replace("__ABOUT_MENU__", includeAbout ? "                <MenuItem Header=\"_Help\">\n                    <MenuItem Header=\"_About\" Click=\"About\"/>\n                </MenuItem>" : string.Empty));
+                Write("MainWindow.xaml.cs", Template(includeEngine ? "CodeEngine" : "Code").Replace("__INIT__", (options.Mvvm ? "            DataContext = new ViewModels.MainViewModel();\n" : "") + (options.WindowState ? "            Services.WindowStateService.Attach(this);\n" : "") + (options.Status ? "            Services.StatusService.Changed += UpdateStatus;\n            Closed += (_, _) => Services.StatusService.Changed -= UpdateStatus;" : "")).Replace("__EXTRA__", (options.LogViewer ? "        private void ShowLog(object sender, RoutedEventArgs e) => Services.LogViewer.Show(this);\n" : "") + (options.Status ? "        private void UpdateStatus(string message, double? progress)\n        {\n            SetStatus(message);\n            StatusProgress.Visibility = progress.HasValue ? Visibility.Visible : Visibility.Collapsed;\n            StatusProgress.Value = progress ?? 0;\n        }" : "")).Replace("__ABOUT_HANDLER__", includeAbout ? "        private void About(object sender, RoutedEventArgs e)\n        {\n            var dialog = new AboutWindow { Owner = this };\n            dialog.ShowDialog();\n        }" : string.Empty));
+                if (includeAbout)
+                {
+                    Write("AboutWindow.xaml", Template("AboutWindow").Replace("__DESCRIPTION__", "A WPF desktop application.").Replace("__ENGINE_INFO__", includeEngine ? "Rendering: Jolly2DEngine / DirectX" : "Rendering: WPF"));
+                    Write("AboutWindow.xaml.cs", Template("AboutCode"));
+                }
 
                 if (includeEngine)
                 {
                     Write("Game/" + name + "Game.cs", Template("Game"));
                     var libraries = Path.Combine(AppContext.BaseDirectory, "Templates", "Libraries");
-
                     foreach (var file in Directory.EnumerateFiles(libraries, "*", SearchOption.AllDirectories))
                     {
                         var destination = Path.Combine(project, "Libraries", Path.GetRelativePath(libraries, file));
@@ -78,17 +132,14 @@ namespace JollyTemplateAppCreator
                     }
                 }
 
-                Write("ViewModels/MainViewModel.cs", Template("ViewModel"));
+                if (options.Mvvm)
+                    Write("ViewModels/MainViewModel.cs", Template("ViewModel"));
 
                 Directory.CreateDirectory(Path.Combine(project, "Resources"));
                 File.Copy(sourceIcon, Path.Combine(project, "Resources", "App.ico"));
-
                 File.WriteAllText(Path.Combine(stage, name + ".slnx"), Template("Solution"));
                 File.WriteAllText(Path.Combine(stage, ".gitignore"), ".vs/\nbin/\nobj/\n*.user\n");
-                File.WriteAllText(Path.Combine(stage, "README.md"),
-                    $"# {name}\n\nWPF .NET 10 x64 starter application.\n" +
-                    (includeEngine ? "Jolly2DEngine binaries, shaders and game loop included.\n" : ""));
-
+                File.WriteAllText(Path.Combine(stage, "README.md"), $"# {name}\n\nWPF .NET 10 x64 starter application.\n" + (includeEngine ? "Jolly2DEngine binaries, shaders and game loop included.\n" : "") + (includeAbout ? "Help → About opens the application information dialog.\n" : ""));
                 Directory.Move(stage, root);
                 return Path.Combine(root, name + ".slnx");
             }
@@ -112,7 +163,6 @@ namespace JollyTemplateAppCreator
             string[] colors = ["#60E6A0", "#73A7FF", "#FFD166", "#FF7777"];
             var parts = Regex.Split(name, @"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])");
             int index = 0;
-
             foreach (var part in parts)
             {
                 if (part.Length == 0)

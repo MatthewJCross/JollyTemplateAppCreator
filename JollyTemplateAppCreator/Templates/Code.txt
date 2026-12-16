@@ -12,9 +12,8 @@ namespace __NS__
             InitializeComponent();
             StateChanged += MainWindow_StateChanged;
             UpdateWindowButtons();
+__INIT__
         }
-
-
 
         #region Window Commands
         private void CommandBinding_CanExecute(object sender, CanExecuteRoutedEventArgs e)
@@ -77,5 +76,9 @@ namespace __NS__
             StatusText.Text = message;
         }
         #endregion
+
+__EXTRA__
+
+__ABOUT_HANDLER__
     }
 }

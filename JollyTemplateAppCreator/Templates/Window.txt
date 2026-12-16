@@ -67,11 +67,11 @@
                     <MenuItem Header="Settings"/>
                 </MenuItem>
 
-                <MenuItem Header="_View"/>
-
-                <MenuItem Header="_Help">
-                    <MenuItem Header="_About"/>
+                <MenuItem Header="_View">
+                    __LOG_MENU__
                 </MenuItem>
+
+__ABOUT_MENU__
             </Menu>
         </Border>
 
@@ -93,9 +93,10 @@
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse Width="8" Height="8" Fill="#50FF78" Margin="0,0,8,0"/>
                     <TextBlock x:Name="StatusText" Text="Ready" VerticalAlignment="Center"/>
+                    __PROGRESS__
                 </StackPanel>
 
-                <TextBlock Grid.Column="1" Text="Version 1.0.0" Foreground="#90A4B8" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="Version __VERSION__" Foreground="#90A4B8" VerticalAlignment="Center"/>
             </Grid>
         </Border>
     </Grid>

@@ -17,9 +17,8 @@ namespace __NS__
             Closing += MainWindow_Closing;
             StateChanged += MainWindow_StateChanged;
             UpdateWindowButtons();
+__INIT__
         }
-
-
 
         #region Window Commands
         private void CommandBinding_CanExecute(object sender, CanExecuteRoutedEventArgs e)
@@ -79,6 +78,7 @@ namespace __NS__
                 MessageBox.Show(this, ex.Message, "__NS__", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
         private void MainWindow_Closing(object? sender, CancelEventArgs e)
         {
             _closing = true;
@@ -93,6 +93,7 @@ namespace __NS__
             {
                 disposable.Dispose();
             }
+
             _game = null;
         }
 
@@ -128,5 +129,9 @@ namespace __NS__
             StatusText.Text = message;
         }
         #endregion
+
+__EXTRA__
+
+__ABOUT_HANDLER__
     }
 }

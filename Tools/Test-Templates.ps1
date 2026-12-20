@@ -9,8 +9,8 @@ if ($LASTEXITCODE -ne 0) {
     throw "Template generation checks failed."
 }
 if ($BuildGenerated) {
-    Get-ChildItem $output -Recurse -Filter *.csproj | ForEach-Object {
-        dotnet build $_.FullName -c Release
+    Get-ChildItem $output -Recurse -Filter *.slnx | ForEach-Object {
+        dotnet build $_.FullName -c Release -p:Platform=x64
         if ($LASTEXITCODE -ne 0) {
             throw "Build failed: $($_.FullName)"
         }

@@ -1,10 +1,6 @@
-PASS: all 36 previous template/library files preserved byte for byte.
-PASS: creator and integrated Crystal Depths XAML/project/solution XML parsed.
-PASS: integrated game contains no unexpanded template tokens.
-PASS: matching Jolly2DEngine 2.8.0 RC1 binary and all eight shaders.
-PASS: integrated reusable shell files match the new template source.
-PASS: original Crystal Depths level, WAV theme and physics/model source unchanged.
-PASS: new templates referenced by the generator.
-PASS: static minimal/full game window token substitutions have no dangling hooks.
-PENDING: run the included .NET generation smoke test and Windows build/runtime
-acceptance found in README. This workspace does not have a .NET SDK or WPF/DirectX.
+1.1.1 startup configuration fix
+
+PASS: both generated solution templates and creator solution explicitly map *|x64 to x64.
+PASS: all three generated project templates and creator project declare Platforms and PlatformTarget as x64, with WinExe output.
+PASS: generator smoke-test assertions cover solution configuration, project mapping and executable output for all template variants.
+PENDING: execute the updated .NET generation smoke tests, solution builds and F5 launch checks on Windows; .NET SDK/WPF runtime not available here.

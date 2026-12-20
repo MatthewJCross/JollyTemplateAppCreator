@@ -2,5 +2,7 @@
     <Configurations>
         <Platform Name="x64"/>
     </Configurations>
-    <Project Path="__NAME__/__NAME__.csproj"/>
+    <Project Path="__NAME__/__NAME__.csproj">
+        <Platform Solution="*|x64" Project="x64"/>
+    </Project>
 </Solution>

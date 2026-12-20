@@ -7,6 +7,7 @@ It removes the repetitive setup involved in starting new utilities, editors, emu
 ## Features
 
 - Generates .NET 10 Windows WPF applications targeting x64.
+- Explicit x64 solution-to-project platform mapping for every template, including standard WPF.
 - Creates a Visual Studio solution (`.slnx`), project, source files, starter README and Git ignore file.
 - Frameless, resizable dark-themed windows with custom caption controls, menus and a status bar.
 - Optional multicolour application heading with a live preview.
@@ -28,7 +29,7 @@ It removes the repetitive setup involved in starting new utilities, editors, emu
 - NuGet package restore for engine-enabled applications.
 - A compatible Direct3D 11 graphics device when using Jolly2DEngine.
 
-No separate Jolly2DEngine source checkout is needed to generate an engine-enabled project. The bundled engine is Jolly2DEngine 2.8.0 RC1.
+No separate Jolly2DEngine source checkout is needed to generate an engine-enabled project.
 
 ## Getting started
 
@@ -221,20 +222,6 @@ The game template adds:
 
 Use the DesignJournal template for every subsequent game milestone.
 
-### Sample game controls
-
-| Action | Keyboard | Xbox controller |
-|---|---|---|
-| Start / resume | Enter | A |
-| Move | WASD / arrows | Left stick / D-pad |
-| Pause | P | Start |
-| Options | O | X |
-| Back / exit at title | Esc | B |
-| Fullscreen | F11 | Y |
-| Diagnostics (if enabled) | F3 | X in Options |
-| Mute audio | M | A in Options |
-| About / log viewer (if included) | F1 / F2 | — |
-
 ### Validation
 
 Run `Tools/Test-Templates.ps1` on a machine with the .NET 10 SDK for generation
@@ -313,6 +300,8 @@ Use the Jolly C# conventions when extending templates: block-scoped namespaces, 
 
 ## Troubleshooting
 
+- **Unable to start debugging:** open the generated `.slnx`, select Debug | x64, and set the application project as the startup project if needed. The generated solution explicitly maps x64 to the project, and every project declares `Platforms` and `PlatformTarget` as x64.
+
 - **Destination already exists:** select a different application name or destination directory; the generator will not overwrite a project.
 - **Invalid application name or version:** use a C# identifier and a numeric three- or four-part version.
 - **Icon error:** select an existing ICO file or clear the icon field.
@@ -323,11 +312,4 @@ Use the Jolly C# conventions when extending templates: block-scoped namespaces, 
 
 ## Validation
 
-Source and template XML checks have been completed. The included smoke-test harness checks generation of all three templates with full and minimal infrastructure. Windows build and runtime acceptance checks remain outstanding.
-
-Verify the application window, About dialog, profiles, services, keyboard and controller input, fullscreen, diagnostics, audio, DirectX startup and shutdown and dependency versions on Windows.
-
----
-
-Matthew Cross MSc  
-Jolly Software
+After updating templates, generate and build both standard and engine-enabled applications using different option combinations. Verify the resulting window, About dialog, profiles, services, DirectX startup and shutdown and dependency versions on Windows.

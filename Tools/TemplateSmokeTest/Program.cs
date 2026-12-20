@@ -41,6 +41,16 @@ namespace TemplateSmokeTest
                     string solution = Generator.Create(name, output, "", false, false, true, full, options);
                     string project = Path.Combine(output, name, name);
                     Require(File.Exists(solution), "Solution missing");
+                    XDocument solutionXml = XDocument.Load(solution);
+                    XElement? solutionProject = solutionXml.Root?.Element("Project");
+                    XElement? mapping = solutionProject?.Element("Platform");
+                    Require(solutionXml.Root?.Element("Configurations")?.Element("Platform")?.Attribute("Name")?.Value == "x64", "Solution x64 configuration missing");
+                    Require(solutionProject?.Attribute("Path")?.Value == $"{name}/{name}.csproj", "Solution project path mismatch");
+                    Require(mapping?.Attribute("Solution")?.Value == "*|x64" && mapping?.Attribute("Project")?.Value == "x64", "Explicit x64 project mapping missing");
+                    XDocument projectXml = XDocument.Load(Path.Combine(project, name + ".csproj"));
+                    Require(projectXml.Descendants("Platforms").SingleOrDefault()?.Value == "x64", "Project x64 platform missing");
+                    Require(projectXml.Descendants("PlatformTarget").SingleOrDefault()?.Value == "x64", "Project x64 target missing");
+                    Require(projectXml.Descendants("OutputType").SingleOrDefault()?.Value == "WinExe", "Windows executable output missing");
                     bool engine = kind != ProjectTemplate.WpfApplication;
                     bool game = kind == ProjectTemplate.Jolly2DGame;
                     Require(File.Exists(Path.Combine(project, "Libraries", "Jolly2DEngine.dll")) == engine, "Engine mismatch");

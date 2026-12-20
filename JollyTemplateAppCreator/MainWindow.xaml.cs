@@ -13,6 +13,7 @@ namespace JollyTemplateAppCreator
             StateChanged += MainWindow_StateChanged;
             UpdateWindowButtons();
             HeadingChanged(this, new RoutedEventArgs());
+            UpdateTemplateOptions();
         }
 
 
@@ -101,7 +102,10 @@ namespace JollyTemplateAppCreator
             AppName.Text = "JollyNewApplication";
             Folder.Clear();
             IconPath.Clear();
-            Engine.IsChecked = false;
+            TemplateSelector.SelectedIndex = 0;
+            GameWidth.Text = "640";
+            GameHeight.Text = "360";
+            GameFullscreen.IsChecked = false;
             Unsafe.IsChecked = false;
             MulticolorHeading.IsChecked = true;
             IncludeAbout.IsChecked = true;
@@ -159,10 +163,47 @@ namespace JollyTemplateAppCreator
             }
         }
 
+        private void TemplateChanged(object sender, RoutedEventArgs e)
+        {
+            UpdateTemplateOptions();
+        }
+
+        private void UpdateTemplateOptions()
+        {
+            if (TemplateSelector is null || GameResolutionPanel is null || TemplateHint is null || MulticolorHeading is null || OptStatus is null)
+            {
+                return;
+            }
+
+            bool game = TemplateSelector.SelectedIndex == (int)ProjectTemplate.Jolly2DGame;
+            GameResolutionPanel.IsEnabled = game;
+            MulticolorHeading.IsEnabled = !game;
+            OptStatus.Content = game ? "Developer diagnostics" : "Status and progress";
+            TemplateHint.Text = TemplateSelector.SelectedIndex switch
+            {
+                1 => "WPF desktop with DirectX view",
+                2 => "Full game surface / DirectX",
+                _ => "WPF desktop window"
+            };
+        }
+
         private StarterOptions ReadOptions()
         {
+            ProjectTemplate template = (ProjectTemplate)TemplateSelector.SelectedIndex;
+            int width = 640;
+            int height = 360;
+
+            if (template == ProjectTemplate.Jolly2DGame && (!int.TryParse(GameWidth.Text.Trim(), out width) || !int.TryParse(GameHeight.Text.Trim(), out height)))
+            {
+                throw new ArgumentException("Enter integer game width and height.");
+            }
+
             return new StarterOptions
             {
+                Template = template,
+                LogicalWidth = width,
+                LogicalHeight = height,
+                StartFullscreen = GameFullscreen.IsChecked == true,
                 Mvvm = OptMvvm.IsChecked == true,
                 Relay = OptRelay.IsChecked == true,
                 Async = OptAsync.IsChecked == true,
@@ -215,6 +256,10 @@ namespace JollyTemplateAppCreator
             try
             {
                 var options = System.Text.Json.JsonSerializer.Deserialize<StarterOptions>(System.IO.File.ReadAllText(dialog.FileName)) ?? new StarterOptions();
+                TemplateSelector.SelectedIndex = Enum.IsDefined(options.Template) ? (int)options.Template : 0;
+                GameWidth.Text = options.LogicalWidth.ToString();
+                GameHeight.Text = options.LogicalHeight.ToString();
+                GameFullscreen.IsChecked = options.StartFullscreen;
                 OptMvvm.IsChecked = options.Mvvm;
                 OptRelay.IsChecked = options.Relay;
                 OptAsync.IsChecked = options.Async;
@@ -239,7 +284,7 @@ namespace JollyTemplateAppCreator
         {
             try
             {
-                var path = Generator.Create(AppName.Text.Trim(), Folder.Text.Trim(), IconPath.Text.Trim(), Engine.IsChecked == true, Unsafe.IsChecked == true, MulticolorHeading.IsChecked == true, IncludeAbout.IsChecked == true, ReadOptions());
+                var path = Generator.Create(AppName.Text.Trim(), Folder.Text.Trim(), IconPath.Text.Trim(), TemplateSelector.SelectedIndex != (int)ProjectTemplate.WpfApplication, Unsafe.IsChecked == true, MulticolorHeading.IsChecked == true, IncludeAbout.IsChecked == true, ReadOptions());
                 StatusText.Text = "Created: " + path;
                 if (OpenSolution.IsChecked == true)
                 {

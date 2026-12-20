@@ -1,0 +1,11 @@
+<Window x:Class="__NS__.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dx="clr-namespace:Jolly2DEngine.Rendering.DirectX;assembly=Jolly2DEngine"
+        Title="__NAME__" Width="1296" Height="759" MinWidth="480" MinHeight="300"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
+        Background="#000000" Foreground="#E5EDF5" Icon="Resources/App.ico">
+    <Grid x:Name="GameSurface" Background="Black" ClipToBounds="True" SizeChanged="OnSurfaceSizeChanged">
+        <dx:DirectXControl x:Name="GameView" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Grid>
+</Window>

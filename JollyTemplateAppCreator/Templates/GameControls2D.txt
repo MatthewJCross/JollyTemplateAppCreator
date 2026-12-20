@@ -1,0 +1,77 @@
+using System.Runtime.InteropServices;
+using System.Windows.Input;
+
+namespace __NS__.Game
+{
+    /// <summary>
+    /// Samples only game-control keys while this game owns foreground focus.
+    /// The DirectX WinForms child can take focus away from WPF routed events.
+    /// Gamepad state still comes from JollyInput.Gamepads.
+    /// </summary>
+    public sealed class GameControls
+    {
+        private static readonly Key[] Keys =
+        [
+            Key.Left, Key.Right, Key.Up, Key.Down, Key.W, Key.A, Key.S, Key.D,
+            Key.Space, Key.Enter, Key.Escape, Key.P, Key.M, Key.O, Key.F1,
+            Key.F2, Key.F3, Key.F11
+        ];
+
+        private readonly IntPtr _windowHandle;
+        private readonly HashSet<Key> _down = [];
+        private readonly HashSet<Key> _pressed = [];
+
+        public GameControls(IntPtr windowHandle)
+        {
+            _windowHandle = windowHandle;
+        }
+
+        public bool Active { get; private set; }
+
+        public bool IsKeyDown(Key key)
+        {
+            return _down.Contains(key);
+        }
+
+        public bool IsKeyPressed(Key key)
+        {
+            return _pressed.Contains(key);
+        }
+
+        public void Capture()
+        {
+            bool wasActive = Active;
+            Active = GetForegroundWindow() == _windowHandle;
+            _pressed.Clear();
+
+            if (!Active)
+            {
+                _down.Clear();
+                return;
+            }
+
+            foreach (Key key in Keys)
+            {
+                bool held = (GetAsyncKeyState(KeyInterop.VirtualKeyFromKey(key)) & 0x8000) != 0;
+
+                if (held)
+                {
+                    if (_down.Add(key) && wasActive)
+                    {
+                        _pressed.Add(key);
+                    }
+                }
+                else
+                {
+                    _down.Remove(key);
+                }
+            }
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int virtualKey);
+    }
+}

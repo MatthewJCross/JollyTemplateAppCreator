@@ -1,0 +1,155 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Interop;
+using Jolly2DEngine.Rendering.DirectX;
+using __NS__.Game;
+
+namespace __NS__
+{
+    public partial class MainWindow : Window
+    {
+        private readonly FullscreenWindow _fullscreen;
+        private __NS__Game? _game;
+        private GameHost? _host;
+        private DependencyPropertyDescriptor? _fpsDescriptor;
+        private bool _closing;
+        private bool _failed;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+            _fullscreen = new FullscreenWindow(this);
+            Loaded += OnLoaded;
+            Closing += OnClosing;
+            GameView.RenderFailed += OnRenderFailed;
+__INIT__
+        }
+
+        private void OnSurfaceSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (GameView is null || e.NewSize.Width <= 0 || e.NewSize.Height <= 0)
+            {
+                return;
+            }
+
+            double scale = Math.Min(e.NewSize.Width / GameConfiguration.LogicalWidth, e.NewSize.Height / GameConfiguration.LogicalHeight);
+            GameView.Width = Math.Max(1, Math.Floor(GameConfiguration.LogicalWidth * scale));
+            GameView.Height = Math.Max(1, Math.Floor(GameConfiguration.LogicalHeight * scale));
+        }
+
+        private async void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            Loaded -= OnLoaded;
+
+            try
+            {
+                GameView.ImageFilter = DirectXImageFilter.Point;
+                GameView.MaxFPS = GameConfiguration.RenderRate;
+
+                if (GameConfiguration.StartFullscreen)
+                {
+                    _fullscreen.Enter();
+                }
+
+                await GameView.WaitForReadyAsync();
+
+                if (_closing)
+                {
+                    return;
+                }
+
+                _host = new GameHost(new WindowInteropHelper(this).Handle, GameView.PointerWidth, GameView.PointerHeight,
+                    () => Post(ToggleFullscreen), () => Post(Close), exception => Post(() => ReportFailure(exception)),
+                    OptionalAction(__ABOUT_ACTION__), OptionalAction(__LOG_ACTION__));
+
+                _fpsDescriptor = DependencyPropertyDescriptor.FromProperty(DirectXControl.FPSProperty, typeof(DirectXControl));
+                _fpsDescriptor?.AddValueChanged(GameView, OnFpsChanged);
+                OnFpsChanged(GameView, EventArgs.Empty);
+
+                _game = new __NS__Game(GameView, _host);
+                _game.Input.Attach(this);
+                _game.Start();
+            }
+            catch (Exception exception)
+            {
+                ReportFailure(exception);
+            }
+        }
+
+        private Action? OptionalAction(Action? action)
+        {
+            return action is null ? null : () => Post(action);
+        }
+
+        private void OnFpsChanged(object? sender, EventArgs e)
+        {
+            if (_host != null)
+            {
+                _host.RenderFramesPerSecond = GameView.FPS;
+            }
+        }
+
+        private void Post(Action action)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!_closing)
+                {
+                    action();
+                }
+            }));
+        }
+
+        private void ToggleFullscreen()
+        {
+            try
+            {
+                _fullscreen.Toggle();
+            }
+            catch (Exception exception)
+            {
+                ReportFailure(exception);
+            }
+        }
+
+        private void OnRenderFailed(Exception exception)
+        {
+            Post(() => ReportFailure(exception));
+        }
+
+        private void ReportFailure(Exception exception)
+        {
+            if (_closing || _failed)
+            {
+                return;
+            }
+
+            _failed = true;
+            __REPORT__
+            MessageBox.Show(this, exception.Message, "__NAME__", MessageBoxButton.OK, MessageBoxImage.Error);
+            Close();
+        }
+
+        private void OnClosing(object? sender, CancelEventArgs e)
+        {
+            _closing = true;
+            GameView.RenderFailed -= OnRenderFailed;
+            _fpsDescriptor?.RemoveValueChanged(GameView, OnFpsChanged);
+            _fpsDescriptor = null;
+
+            if (_game != null)
+            {
+                _game.Stop();
+                _game.Input.Detach(this);
+                ((IDisposable)_game).Dispose();
+                _game = null;
+            }
+
+            _fullscreen.Leave();
+        }
+
+__ABOUT_HANDLER__
+
+__LOG_HANDLER__
+    }
+}

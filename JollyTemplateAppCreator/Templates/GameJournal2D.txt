@@ -1,0 +1,39 @@
+# __NAME__: design and development journal
+
+## Chapter 1 — Project foundation
+
+Generated with JollyTemplateAppCreator using the Jolly2D Game template.
+Logical resolution: __LOGICAL_WIDTH__ × __LOGICAL_HEIGHT__.
+Windows .NET 10, x64, Jolly2DEngine DLL, DirectX shaders.
+
+### Game design
+
+- Premise:
+- Core gameplay loop:
+- Original visual palette:
+- Player objective:
+- First playable milestone:
+
+### Technical foundation
+
+MainWindow hosts DirectXControl; JollyGame owns simulation updates.
+GameConfiguration defines logical dimensions and timing.
+GameHost transfers window requests to the UI thread.
+GameControls captures game keys only while the window is active.
+FullscreenWindow handles monitor-aware fullscreen and restores window bounds.
+GameDiagnostics optionally submits cached FPS/UPS sprites.
+
+### Acceptance checklist
+
+- [ ] Builds and opens the generated title.
+- [ ] Enter / A starts the sample; movement works.
+- [ ] Pause and options work on keyboard and controller.
+- [ ] F11 / Y switches fullscreen and restores window bounds.
+- [ ] F3 enables and disables the diagnostics (if selected).
+- [ ] Close stops game and audio cleanly.
+- [ ] Verify aspect ratio and restore on secondary monitors.
+
+### For each future milestone
+
+Record date/version, objective, design decisions, artwork/audio process,
+engine APIs, example code, test evidence, known issues and next steps.

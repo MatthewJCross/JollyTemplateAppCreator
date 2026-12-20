@@ -9,6 +9,7 @@
         <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
         <ApplicationIcon>Resources/App.ico</ApplicationIcon>
         <RootNamespace>JollyTemplateAppCreator</RootNamespace>
+        <Version>1.1.0</Version>
     </PropertyGroup>
     <ItemGroup>
         <None Remove="Templates/**/*"/>

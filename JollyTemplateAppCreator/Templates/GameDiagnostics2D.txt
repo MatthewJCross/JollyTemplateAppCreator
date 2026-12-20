@@ -1,0 +1,75 @@
+using Jolly2DEngine.Graphics;
+using Jolly2DEngine.Math;
+using Jolly2DEngine.Rendering;
+using Jolly2DEngine.Rendering.DirectX;
+
+namespace __NS__.Game
+{
+    /// <summary>
+    /// A small engine-rendered developer overlay. Digit textures and
+    /// sprites are cached once; updating FPS does not allocate textures.
+    /// </summary>
+    public sealed class GameDiagnostics
+    {
+        private readonly JollySprite _panel;
+        private readonly JollySprite _label;
+        private readonly JollySprite[][] _digits = new JollySprite[6][];
+
+        public GameDiagnostics(DirectXJollyRenderer renderer)
+        {
+            _panel = renderer.CreateSprite(renderer.CreateSolidTexture(9, 19, 30, 235));
+            _panel.Width = 158;
+            _panel.Height = 24;
+            _panel.Layer = 1000;
+            _label = renderer.CreateSprite(renderer.CreateTextTexture("FPS          UPS", "Consolas", 11, JollyColor.White));
+            _label.Layer = 1001;
+
+            JollyTexture[] textures = new JollyTexture[10];
+
+            for (int digit = 0; digit < textures.Length; digit++)
+            {
+                textures[digit] = renderer.CreateTextTexture(digit.ToString(), "Consolas", 11, JollyColor.Cyan);
+            }
+
+            for (int slot = 0; slot < _digits.Length; slot++)
+            {
+                _digits[slot] = new JollySprite[10];
+
+                for (int digit = 0; digit < 10; digit++)
+                {
+                    JollySprite sprite = renderer.CreateSprite(textures[digit]);
+                    sprite.Layer = 1002;
+                    _digits[slot][digit] = sprite;
+                }
+            }
+        }
+
+        public void Append(List<JollySprite> frame, float right, float bottom, double fps, double ups)
+        {
+            float left = right - 165;
+            float top = bottom - 31;
+            _panel.X = left + 79;
+            _panel.Y = top + 12;
+            _label.X = left + 49;
+            _label.Y = top + 12;
+            frame.Add(_panel);
+            frame.Add(_label);
+            AddNumber(frame, 0, left + 33, top + 12, fps);
+            AddNumber(frame, 3, left + 112, top + 12, ups);
+        }
+
+        private void AddNumber(List<JollySprite> frame, int slot, float x, float y, double rate)
+        {
+            int value = double.IsFinite(rate) ? System.Math.Clamp((int)System.Math.Round(rate), 0, 999) : 0;
+
+            for (int position = 2; position >= 0; position--)
+            {
+                JollySprite sprite = _digits[slot + position][value % 10];
+                sprite.X = x + position * 8;
+                sprite.Y = y;
+                frame.Add(sprite);
+                value /= 10;
+            }
+        }
+    }
+}

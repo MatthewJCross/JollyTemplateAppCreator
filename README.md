@@ -12,7 +12,8 @@ It removes the repetitive setup involved in starting new utilities, editors, emu
 - Optional multicolour application heading with a live preview.
 - Custom ICO file selection or bundled default icon.
 - Optional About window displaying application information, framework and process architecture.
-- Optional Jolly2DEngine integration using the bundled engine DLL and compiled shaders.
+- Three distinct templates: Standard WPF application, Jolly2D application, and Jolly2D game.
+- Bundled Jolly2DEngine 2.8.0 RC1 DLL and compiled shaders.
 - Configurable MVVM, command, logging, settings, window persistence, exception reporting, dialog and status infrastructure.
 - Application description, author/company and assembly version metadata.
 - Reusable JSON profiles for starter infrastructure and metadata.
@@ -27,7 +28,7 @@ It removes the repetitive setup involved in starting new utilities, editors, emu
 - NuGet package restore for engine-enabled applications.
 - A compatible Direct3D 11 graphics device when using Jolly2DEngine.
 
-No separate Jolly2DEngine source checkout is needed to generate an engine-enabled project.
+No separate Jolly2DEngine source checkout is needed to generate an engine-enabled project. The bundled engine is Jolly2DEngine 2.8.0 RC1.
 
 ## Getting started
 
@@ -35,10 +36,10 @@ No separate Jolly2DEngine source checkout is needed to generate an engine-enable
 2. Enter a valid C# application name, such as `JollyExample`.
 3. Browse to an existing destination directory.
 4. Optionally browse to an ICO file. Leave the application icon field blank to use the bundled icon.
-5. Choose application options and starter infrastructure.
+5. Choose the **Project template**, then configure application options and starter infrastructure. For Jolly2D game, enter the logical resolution and choose whether to start fullscreen.
 6. Set the description, author/company and initial version.
 7. Enable **Open solution after creation** if required.
-8. Select **Create application**.
+8. Select **Create project**.
 
 The creator produces a new folder named after the application inside the destination directory. It generates files in a temporary staging directory before moving them into place; existing projects are not overwritten.
 
@@ -48,13 +49,15 @@ Application names must be valid C# identifiers accepted by the generator. Versio
 
 | Option | Description |
 | --- | --- |
-| Include Jolly2DEngine | Adds the engine DLL, shaders, dependencies, DirectX control and starter game class. |
+| Project template | Standard WPF, Jolly2D application (desktop + DirectX), or Jolly2D game (game-only surface). |
+| Game resolution | Logical width and height; enabled for the 2D game template. |
+| Start fullscreen | Start the game borderless on its current monitor. |
 | Multicolour heading | Splits the application name at PascalCase and acronym boundaries and assigns the Jolly colour palette. |
 | Include About window | Adds the About window and Help menu entry. |
 | Enable unsafe code | Sets the generated project's `AllowUnsafeBlocks` property. |
 | Open solution after creation | Opens the generated solution using the Windows file association. |
 
-By default, the multicolour heading, About window and automatic solution opening are enabled. Engine integration and unsafe code are disabled.
+By default, the multicolour heading, About window and automatic solution opening are enabled. Standard WPF is the default template and unsafe code is disabled.
 
 ## Starter infrastructure
 
@@ -128,7 +131,7 @@ These examples require the corresponding options to be included. Progress values
 
 Use **Save profile** to export your starter infrastructure selections and metadata to a JSON file. Use **Load profile** to restore them for another project.
 
-Profiles include the ten infrastructure options, description, author/company and version. They do not save the application name, destination folder, icon path or the five application-level options. The File > New command resets the form to its defaults.
+Profiles include the ten infrastructure options, description, author/company, version, selected project template, logical resolution and startup fullscreen flag. They do not save application name, destination folder, icon path, multicolour heading, About, unsafe code or automatic solution opening. Old profiles default to Standard WPF. The File > New command resets the form to its defaults.
 
 ## Application appearance
 
@@ -177,6 +180,68 @@ RenderFPS = 50.0;
 ```
 
 These are starter settings, not performance guarantees. When integrating an updated engine build, keep the DLL, required shaders and dependency versions compatible.
+
+## Jolly2D game template
+
+Select **Jolly2D game** to create an uncluttered game window rather than the
+standard desktop application with menus, toolbar and status area. The logical
+resolution defaults to 640 × 360 and can be changed to any integer width from
+320 to 1920 and height from 180 to 1080. The game hosts a proportionally fitted
+DirectX view with black margins when the window aspect ratio differs.
+
+The game ships with a minimal, original interactive starter: title, moving square,
+pause and options. The engine performs updates at 60 Hz and presents at a
+60 FPS target, while the window owns fullscreen and lifecycle operations.
+Keyboard capture is limited to game keys while the game's window has foreground
+focus, because the native DirectX child can receive focus instead of WPF.
+Gamepad input uses the engine's JollyInput. Losing focus pauses play.
+
+F11 / Xbox Y toggles monitor-aware borderless fullscreen, restoring previous
+windowed bounds. F3 toggles the optional engine-rendered FPS/UPS diagnostics;
+Xbox X does so in the options screen. F1 and F2 open the optional About and log
+viewer. The original app options remain available; multicolour heading is not
+used in a dedicated game window, and the status option enables game diagnostics
+rather than a desktop status bar. Game-specific settings can use the optional
+generic JSON settings service. Fullscreen is not persisted as maximised state.
+
+A ready-to-load example profile for the original Crystal Depths game is in
+`Examples/CrystalDepths.profile.json`. Select an output location and project name
+after loading it.
+
+The game template adds:
+- `GameConfiguration.cs`: internal resolution and engine rates.
+- `GameHost.cs`: window requests, error reporting and render FPS readback.
+- `GameControls.cs`: foreground-only key snapshots and press edges.
+- `FullscreenWindow.cs`: monitor-aware fullscreen transitions.
+- `GameDiagnostics.cs`: engine-rendered cached-digit FPS / UPS display.
+- `<Name>Game.cs`: sample game and looping optional title music
+  (`Assets/Music/Title.wav`).
+- Runtime-copyable `Assets/`, `Levels/` and a design journal.
+- Bundled engine DLL, dependency manifest, PDB and eight shaders.
+
+Use the DesignJournal template for every subsequent game milestone.
+
+### Sample game controls
+
+| Action | Keyboard | Xbox controller |
+|---|---|---|
+| Start / resume | Enter | A |
+| Move | WASD / arrows | Left stick / D-pad |
+| Pause | P | Start |
+| Options | O | X |
+| Back / exit at title | Esc | B |
+| Fullscreen | F11 | Y |
+| Diagnostics (if enabled) | F3 | X in Options |
+| Mute audio | M | A in Options |
+| About / log viewer (if included) | F1 / F2 | — |
+
+### Validation
+
+Run `Tools/Test-Templates.ps1` on a machine with the .NET 10 SDK for generation
+checks covering full and minimal infrastructure selections for all three
+templates, invalid resolution and overwrite protection. Add `-BuildGenerated`
+on Windows to build the generated examples. The GUI and DirectX runtime still
+require Windows acceptance testing.
 
 ## Generated project structure
 
@@ -254,8 +319,15 @@ Use the Jolly C# conventions when extending templates: block-scoped namespaces, 
 - **Missing templates or default icon:** rebuild the creator and check that the Templates and Resources directories have been copied to its output.
 - **Engine build errors:** restore NuGet packages, select x64 and check the DLL and shader files are present.
 - **Unexpected NAudio version:** inspect the generated project and make sure the creator is running with the current `Templates/ProjectEngine.txt`. Rebuild the creator if the output directory still holds an old copy.
-- **Window layout:** the creator uses a 900 × 550 WPF-unit initial window, with a minimum of 880 × 550 to keep the complete form visible. Windows display scaling affects the physical pixel dimensions.
+- **Window layout:** the creator uses a 900 × 620 WPF-unit initial window, with a minimum of 880 × 620 to keep the complete form visible. Windows display scaling affects the physical pixel dimensions.
 
 ## Validation
 
-After updating templates, generate and build both standard and engine-enabled applications using different option combinations. Verify the resulting window, About dialog, profiles, services, DirectX startup and shutdown and dependency versions on Windows.
+Source and template XML checks have been completed. The included smoke-test harness checks generation of all three templates with full and minimal infrastructure. Windows build and runtime acceptance checks remain outstanding.
+
+Verify the application window, About dialog, profiles, services, keyboard and controller input, fullscreen, diagnostics, audio, DirectX startup and shutdown and dependency versions on Windows.
+
+---
+
+Matthew Cross MSc  
+Jolly Software

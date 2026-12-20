@@ -1,0 +1,132 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+
+namespace __NS__.Game
+{
+    /// <summary>
+    /// Borderless fullscreen uses the window's current monitor, not the
+    /// primary work area. The previous windowed bounds and state are restored.
+    /// </summary>
+    public sealed class FullscreenWindow
+    {
+        private readonly Window _window;
+        private Rect _windowedBounds;
+        private WindowState _windowedState;
+        private WindowStyle _windowedStyle;
+        private ResizeMode _windowedResizeMode;
+
+        public FullscreenWindow(Window window)
+        {
+            _window = window;
+        }
+
+        public bool IsFullscreen { get; private set; }
+
+        public void Toggle()
+        {
+            if (IsFullscreen)
+            {
+                Leave();
+            }
+            else
+            {
+                Enter();
+            }
+        }
+
+        public void Enter()
+        {
+            if (IsFullscreen)
+            {
+                return;
+            }
+
+            IntPtr hwnd = new WindowInteropHelper(_window).Handle;
+            IntPtr monitor = MonitorFromWindow(hwnd, 2);
+            MonitorInfo info = new() { Size = Marshal.SizeOf<MonitorInfo>() };
+
+            if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
+
+            _windowedBounds = _window.RestoreBounds;
+            _windowedStyle = _window.WindowStyle;
+            _windowedResizeMode = _window.ResizeMode;
+            _windowedState = _window.WindowState;
+            IsFullscreen = true;
+
+            try
+            {
+                _window.WindowState = WindowState.Normal;
+                _window.WindowStyle = WindowStyle.None;
+                _window.ResizeMode = ResizeMode.NoResize;
+                NativeRect bounds = info.Monitor;
+
+                if (!SetWindowPos(hwnd, IntPtr.Zero, bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, 0x0020 | 0x0040))
+                {
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                }
+            }
+            catch
+            {
+                Leave();
+                throw;
+            }
+        }
+
+        public void Leave()
+        {
+            if (!IsFullscreen)
+            {
+                return;
+            }
+
+            _window.WindowStyle = _windowedStyle;
+            _window.ResizeMode = _windowedResizeMode;
+            _window.WindowState = WindowState.Normal;
+
+            if (!_windowedBounds.IsEmpty)
+            {
+                _window.Left = _windowedBounds.Left;
+                _window.Top = _windowedBounds.Top;
+                _window.Width = _windowedBounds.Width;
+                _window.Height = _windowedBounds.Height;
+            }
+
+            _window.WindowState = _windowedState == WindowState.Minimized ? WindowState.Normal : _windowedState;
+            IsFullscreen = false;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MonitorInfo
+        {
+            public int Size;
+            public NativeRect Monitor;
+            public NativeRect Work;
+            public int Flags;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+
+        [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+    }
+}

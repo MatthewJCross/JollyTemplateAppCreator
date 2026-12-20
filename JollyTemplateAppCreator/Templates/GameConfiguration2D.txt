@@ -1,0 +1,12 @@
+namespace __NS__.Game
+{
+    public static class GameConfiguration
+    {
+        public const int LogicalWidth = __LOGICAL_WIDTH__;
+        public const int LogicalHeight = __LOGICAL_HEIGHT__;
+        public const int UpdateRate = 60;
+        public const int RenderRate = 60;
+        public const bool StartFullscreen = __START_FULLSCREEN__;
+        public const bool EnableDiagnostics = __DIAGNOSTICS_ENABLED__;
+    }
+}

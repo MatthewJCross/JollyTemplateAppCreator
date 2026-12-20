@@ -1,0 +1,45 @@
+namespace __NS__.Game
+{
+    /// <summary>
+    /// The game thread requests window operations rather than touching WPF.
+    /// The owning window supplies asynchronous UI callbacks.
+    /// </summary>
+    public sealed class GameHost
+    {
+        private double _renderFramesPerSecond;
+
+        public GameHost(IntPtr handle, int width, int height, Action fullscreen, Action close, Action<Exception> failure, Action? about, Action? log)
+        {
+            WindowHandle = handle;
+            InitialWidth = width;
+            InitialHeight = height;
+            ToggleFullscreen = fullscreen;
+            Close = close;
+            ReportFailure = failure;
+            ShowAbout = about;
+            ShowLog = log;
+        }
+
+        public IntPtr WindowHandle { get; }
+
+        public int InitialWidth { get; }
+
+        public int InitialHeight { get; }
+
+        public Action ToggleFullscreen { get; }
+
+        public Action Close { get; }
+
+        public Action<Exception> ReportFailure { get; }
+
+        public Action? ShowAbout { get; }
+
+        public Action? ShowLog { get; }
+
+        public double RenderFramesPerSecond
+        {
+            get => Volatile.Read(ref _renderFramesPerSecond);
+            set => Volatile.Write(ref _renderFramesPerSecond, value);
+        }
+    }
+}

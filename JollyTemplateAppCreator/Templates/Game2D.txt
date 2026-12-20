@@ -1,0 +1,342 @@
+using System.IO;
+using System.Numerics;
+using System.Windows.Input;
+using Jolly2DEngine.Audio;
+using Jolly2DEngine.Core;
+using Jolly2DEngine.Graphics;
+using Jolly2DEngine.Input;
+using Jolly2DEngine.Math;
+using Jolly2DEngine.Rendering.DirectX;
+
+namespace __NS__.Game
+{
+    public sealed class __NS__Game : JollyGame
+    {
+        private enum State
+        {
+            Title,
+            Playing,
+            Paused,
+            Options
+        }
+
+        private readonly DirectXControl _view;
+        private readonly GameHost _host;
+        private readonly GameControls _controls;
+        private readonly List<JollySprite> _frame = [];
+        private readonly List<JollySprite> _title = [];
+        private readonly List<JollySprite> _pause = [];
+        private readonly List<JollySprite> _options = [];
+
+        private State _state = State.Title;
+        private State _returnState = State.Title;
+        private DirectXJollyRenderer _renderer = null!;
+        private JollyAudioManager? _audio;
+        private GameDiagnostics? _diagnostics;
+        private JollySprite _player = null!;
+        private JollySprite _mutedText = null!;
+        private JollySprite _soundText = null!;
+        private JollySprite _playHint = null!;
+        private bool _muted;
+        private bool _showDiagnostics;
+
+        public __NS__Game(DirectXControl view, GameHost host)
+        {
+            _view = view;
+            _host = host;
+            _controls = new GameControls(host.WindowHandle);
+            GameLoopFPS = GameConfiguration.UpdateRate;
+            RenderFPS = GameConfiguration.RenderRate;
+        }
+
+        protected override void OnInitialize()
+        {
+            try
+            {
+                _renderer = new DirectXJollyRenderer(_view);
+                _renderer.Diagnostics = Diagnostics;
+                _renderer.Camera.SetViewport(_host.InitialWidth, _host.InitialHeight);
+                _renderer.Camera.SetVirtualResolution(GameConfiguration.LogicalWidth, GameConfiguration.LogicalHeight);
+                _renderer.Camera.Position = new Vector2(GameConfiguration.LogicalWidth / 2.0f, GameConfiguration.LogicalHeight / 2.0f);
+                _renderer.Camera.Zoom = 1;
+
+                float w = GameConfiguration.LogicalWidth;
+                float h = GameConfiguration.LogicalHeight;
+                _title.Add(Text("__NAME__", 28, w * 0.5f, h * 0.29f, true));
+                _title.Add(Text("ENTER / A  Start", 15, w * 0.5f, h * 0.53f));
+                _title.Add(Text("O / X  Options     ESC / B  Exit", 12, w * 0.5f, h * 0.68f));
+                _title.Add(Text("Jolly2DEngine  •  2D game starter", 11, w * 0.5f, h * 0.87f));
+                _pause.Add(Text("Paused", 26, w * 0.5f, h * 0.3f, true));
+                _pause.Add(Text("ENTER / A  Resume", 15, w * 0.5f, h * 0.51f));
+                _pause.Add(Text("O / X  Options    ESC / B  Title", 12, w * 0.5f, h * 0.67f));
+
+                _options.Add(Text("Options", 25, w * 0.5f, h * 0.15f, true));
+                _options.Add(Text("F11 / Y  Fullscreen", 12, w * 0.5f, h * 0.30f));
+                _soundText = Text("M / A  Sound: on", 12, w * 0.5f, h * 0.41f);
+                _mutedText = Text("M / A  Sound: muted", 12, w * 0.5f, h * 0.41f);
+                _options.Add(Text(GameConfiguration.EnableDiagnostics ? "F3 / X  Diagnostics" : "Diagnostics disabled at generation", 12, w * 0.5f, h * 0.52f));
+
+                if (_host.ShowAbout != null)
+                {
+                    _options.Add(Text("F1  About", 12, w * 0.5f, h * 0.63f));
+                }
+
+                if (_host.ShowLog != null)
+                {
+                    _options.Add(Text("F2  Log viewer", 12, w * 0.5f, h * 0.73f));
+                }
+
+                _options.Add(Text("ESC / B  Back", 12, w * 0.5f, h * 0.88f));
+
+                _player = _renderer.CreateSprite(_renderer.CreateSolidTexture(83, 224, 189));
+                _player.Width = 24;
+                _player.Height = 24;
+                _player.Layer = 10;
+                ResetPlayer();
+                _playHint = Text("Move: WASD / arrows / stick  •  P / Start: Pause", 11, w * 0.5f, 12);
+
+                if (GameConfiguration.EnableDiagnostics)
+                {
+                    _diagnostics = new GameDiagnostics(_renderer);
+                }
+
+                InitializeAudio();
+            }
+            catch (Exception exception)
+            {
+                _host.ReportFailure(exception);
+                Stop();
+            }
+        }
+
+        private void InitializeAudio()
+        {
+            try
+            {
+                _audio = new JollyAudioManager { MasterVolume = 0.8f, MusicVolume = 0.6f, SfxVolume = 0.65f };
+                string music = Path.Combine(AppContext.BaseDirectory, "Assets", "Music", "Title.wav");
+
+                if (File.Exists(music))
+                {
+                    _audio.PlayMusic(music, true);
+                }
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Debug.WriteLine(exception);
+                _audio?.Dispose();
+                _audio = null;
+            }
+        }
+
+        private JollySprite Text(string value, float size, float x, float y, bool heading = false)
+        {
+            float scale = MathF.Min(GameConfiguration.LogicalWidth / 640.0f, GameConfiguration.LogicalHeight / 360.0f);
+            float fontSize = MathF.Max(9, size * scale);
+            JollyTexture texture = _renderer.CreateTextTexture(value, "Segoe UI", fontSize, heading ? JollyColor.Cyan : JollyColor.White, heading);
+            JollySprite sprite = _renderer.CreateSprite(texture);
+            float fit = MathF.Min(1, (GameConfiguration.LogicalWidth - 20.0f) / texture.Width);
+            sprite.Width = texture.Width * fit;
+            sprite.Height = texture.Height * fit;
+            sprite.X = x;
+            sprite.Y = y;
+            sprite.Layer = 100;
+            return sprite;
+        }
+
+        private void ResetPlayer()
+        {
+            _player.X = GameConfiguration.LogicalWidth * 0.5f;
+            _player.Y = GameConfiguration.LogicalHeight * 0.5f;
+        }
+
+        protected override void OnUpdate(JollyGameTime gameTime)
+        {
+            _controls.Capture();
+            JollyGamepad pad = Input.Gamepads[0];
+
+            if (!_controls.Active)
+            {
+                if (_state == State.Playing)
+                {
+                    _state = State.Paused;
+                }
+
+                Render();
+                return;
+            }
+
+            bool accept = _controls.IsKeyPressed(Key.Enter) || pad.IsButtonPressed(JollyGamepadButton.A);
+            bool back = _controls.IsKeyPressed(Key.Escape) || pad.IsButtonPressed(JollyGamepadButton.B);
+            bool pause = _controls.IsKeyPressed(Key.P) || pad.IsButtonPressed(JollyGamepadButton.Start);
+            bool options = _controls.IsKeyPressed(Key.O) || pad.IsButtonPressed(JollyGamepadButton.X);
+
+            if (_controls.IsKeyPressed(Key.F11) || pad.IsButtonPressed(JollyGamepadButton.Y))
+            {
+                _host.ToggleFullscreen();
+            }
+
+            if (_controls.IsKeyPressed(Key.F3) || (_state == State.Options && options))
+            {
+                _showDiagnostics = GameConfiguration.EnableDiagnostics && !_showDiagnostics;
+            }
+
+            if (_controls.IsKeyPressed(Key.M) || (_state == State.Options && accept))
+            {
+                _muted = !_muted;
+
+                if (_audio != null)
+                {
+                    _audio.Muted = _muted;
+                }
+            }
+
+            if (_controls.IsKeyPressed(Key.F1))
+            {
+                if (_state == State.Playing)
+                {
+                    _state = State.Paused;
+                }
+
+                _host.ShowAbout?.Invoke();
+            }
+
+            if (_controls.IsKeyPressed(Key.F2))
+            {
+                if (_state == State.Playing)
+                {
+                    _state = State.Paused;
+                }
+
+                _host.ShowLog?.Invoke();
+            }
+
+            switch (_state)
+            {
+                case State.Title:
+                    if (accept || pause)
+                    {
+                        ResetPlayer();
+                        _state = State.Playing;
+                    }
+                    else if (options)
+                    {
+                        OpenOptions(State.Title);
+                    }
+                    else if (back)
+                    {
+                        _host.Close();
+                    }
+
+                    break;
+
+                case State.Playing:
+                    if (pause || back)
+                    {
+                        _state = State.Paused;
+                    }
+                    else
+                    {
+                        Move(pad, (float)gameTime.DeltaSeconds);
+                    }
+
+                    break;
+
+                case State.Paused:
+                    if (accept || pause)
+                    {
+                        _state = State.Playing;
+                    }
+                    else if (options)
+                    {
+                        OpenOptions(State.Paused);
+                    }
+                    else if (back)
+                    {
+                        _state = State.Title;
+                    }
+
+                    break;
+
+                case State.Options:
+                    if (back)
+                    {
+                        _state = _returnState;
+                    }
+
+                    break;
+            }
+
+            Render();
+        }
+
+        private void OpenOptions(State returnState)
+        {
+            _returnState = returnState;
+            _state = State.Options;
+        }
+
+        private void Move(JollyGamepad pad, float delta)
+        {
+            float x = (_controls.IsKeyDown(Key.Right) || _controls.IsKeyDown(Key.D) || pad.IsButtonDown(JollyGamepadButton.DPadRight) ? 1 : 0)
+                - (_controls.IsKeyDown(Key.Left) || _controls.IsKeyDown(Key.A) || pad.IsButtonDown(JollyGamepadButton.DPadLeft) ? 1 : 0);
+            float y = (_controls.IsKeyDown(Key.Down) || _controls.IsKeyDown(Key.S) || pad.IsButtonDown(JollyGamepadButton.DPadDown) ? 1 : 0)
+                - (_controls.IsKeyDown(Key.Up) || _controls.IsKeyDown(Key.W) || pad.IsButtonDown(JollyGamepadButton.DPadUp) ? 1 : 0);
+
+            if (x == 0 && y == 0)
+            {
+                x = MathF.Abs(pad.LeftStickX) > 0.25f ? pad.LeftStickX : 0;
+                y = MathF.Abs(pad.LeftStickY) > 0.25f ? -pad.LeftStickY : 0;
+            }
+
+            Vector2 direction = new(x, y);
+
+            if (direction.LengthSquared() > 1)
+            {
+                direction = Vector2.Normalize(direction);
+            }
+
+            const float speed = 180;
+            _player.X = System.Math.Clamp(_player.X + direction.X * speed * delta, 12, GameConfiguration.LogicalWidth - 12);
+            _player.Y = System.Math.Clamp(_player.Y + direction.Y * speed * delta, 12, GameConfiguration.LogicalHeight - 12);
+        }
+
+        private void Render()
+        {
+            _frame.Clear();
+
+            switch (_state)
+            {
+                case State.Title:
+                    _frame.AddRange(_title);
+                    break;
+
+                case State.Playing:
+                    _frame.Add(_player);
+                    _frame.Add(_playHint);
+                    break;
+
+                case State.Paused:
+                    _frame.AddRange(_pause);
+                    break;
+
+                case State.Options:
+                    _frame.AddRange(_options);
+                    _frame.Add(_muted ? _mutedText : _soundText);
+                    break;
+            }
+
+            if (_showDiagnostics)
+            {
+                _diagnostics?.Append(_frame, GameConfiguration.LogicalWidth, GameConfiguration.LogicalHeight, _host.RenderFramesPerSecond, GameLoopActualFPS);
+            }
+
+            _renderer.SubmitFrame(new JollyRenderFrame(_frame));
+        }
+
+        protected override void OnShutdown()
+        {
+            _audio?.Dispose();
+        }
+    }
+}

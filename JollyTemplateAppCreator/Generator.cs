@@ -29,6 +29,11 @@ namespace JollyTemplateAppCreator
         public string Description { get; set; } = "A WPF desktop application.";
         public string Version { get; set; } = "1.0.0";
         public string Author { get; set; } = "";
+        public string Company { get; set; } = "";
+        public string Copyright { get; set; } = "";
+        public bool IncludeInstaller { get; set; }
+        public bool InstallerDesktopShortcut { get; set; }
+        public bool InstallerSelfContained { get; set; } = true;
     }
 
     public static class Generator
@@ -86,6 +91,8 @@ namespace JollyTemplateAppCreator
                     .Replace("__NAME__", name)
                     .Replace("__VERSION__", Xml(options.Version))
                     .Replace("__AUTHOR__", Xml(options.Author))
+                    .Replace("__COMPANY__", Xml(options.Company))
+                    .Replace("__COPYRIGHT__", Xml(string.IsNullOrWhiteSpace(options.Copyright) ? $"© {DateTime.Now.Year} {(string.IsNullOrWhiteSpace(options.Company) ? options.Author : options.Company)}. All rights reserved." : options.Copyright))
                     .Replace("__DESCRIPTION__", Xml(options.Description))
                     .Replace("__LOGICAL_WIDTH__", options.LogicalWidth.ToString(System.Globalization.CultureInfo.InvariantCulture))
                     .Replace("__LOGICAL_HEIGHT__", options.LogicalHeight.ToString(System.Globalization.CultureInfo.InvariantCulture))
@@ -196,13 +203,17 @@ namespace JollyTemplateAppCreator
                 Directory.CreateDirectory(Path.Combine(project, "Resources"));
                 File.Copy(sourceIcon, Path.Combine(project, "Resources", "App.ico"));
                 File.WriteAllText(Path.Combine(stage, name + ".slnx"), Template(gameTemplate ? "SolutionGame2D" : "Solution"));
+                if (options.IncludeInstaller)
+                {
+                    InstallerProjectGenerator.AddToSolution(Path.Combine(stage, name + ".slnx"), Path.Combine(project, name + ".csproj"), options.Version, string.IsNullOrWhiteSpace(options.Company) ? options.Author : options.Company, options.InstallerDesktopShortcut, options.InstallerSelfContained);
+                }
 
                 if (gameTemplate)
                 {
                     File.WriteAllText(Path.Combine(stage, ".editorconfig"), Template("EditorConfigGame2D"));
                 }
 
-                File.WriteAllText(Path.Combine(stage, ".gitignore"), ".vs/\nbin/\nobj/\n*.user\n");
+                File.WriteAllText(Path.Combine(stage, ".gitignore"), Template("GitIgnore"));
                 File.WriteAllText(Path.Combine(stage, "README.md"), gameTemplate ? Template("ReadmeGame2D") : $"# {name}\n\nWPF .NET 10 x64 starter application.\n" + (includeEngine ? "Jolly2DEngine binaries, shaders and game loop included.\n" : "") + (includeAbout ? "Help → About opens the application information dialog.\n" : ""));
                 Directory.Move(stage, root);
                 return Path.Combine(root, name + ".slnx");

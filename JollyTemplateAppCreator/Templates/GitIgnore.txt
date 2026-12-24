@@ -1,0 +1,49 @@
+# Visual Studio and Rider
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+# .NET build and publish outputs
+**/bin/
+**/obj/
+**/publish/
+**/TestResults/
+artifacts/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+
+# Generated installer outputs (keep .wxs, .wixproj and installer assets)
+*.msi
+*.msp
+*.msm
+*.wixpdb
+*.wixobj
+*.wixlib
+*.wixout
+*.wixmst
+*.wixburn
+
+# Local tooling and temporary files
+*.tmp
+*.temp
+*.bak
+*.log
+*.cache
+*.pidb
+*.svd
+*.pdb
+
+# NuGet user-local packages and generated files
+packages/
+*.nupkg
+*.snupkg
+
+# Operating system files
+Thumbs.db
+Desktop.ini
+.DS_Store

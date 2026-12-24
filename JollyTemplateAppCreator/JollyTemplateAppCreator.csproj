@@ -10,11 +10,16 @@
         <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
         <ApplicationIcon>Resources/App.ico</ApplicationIcon>
         <RootNamespace>JollyTemplateAppCreator</RootNamespace>
-        <Version>1.1.1</Version>
+        <Version>1.2.0</Version>
+        <Company>Jolly Software</Company>
+        <Authors>Matthew Cross</Authors>
+        <Copyright>© 2026 Jolly Software. All rights reserved.</Copyright>
+        <Product>JollyTemplateAppCreator</Product>
     </PropertyGroup>
     <ItemGroup>
         <None Remove="Templates/**/*"/>
         <Content Include="Templates/**/*" CopyToOutputDirectory="PreserveNewest"/>
+        <Content Include="Assets/WixThemes/**/*" CopyToOutputDirectory="PreserveNewest"/>
         <None Update="Resources/App.ico" CopyToOutputDirectory="PreserveNewest"/>
         <Resource Include="Resources/App.ico"/>
     </ItemGroup>

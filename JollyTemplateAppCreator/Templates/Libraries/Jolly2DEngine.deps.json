@@ -6,7 +6,7 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v10.0": {
-      "Jolly2DEngine/2.8.0-rc.2": {
+      "Jolly2DEngine/2.8.0-rc.3": {
         "dependencies": {
           "NAudio": "3.3.0",
           "Vortice.DXGI": "3.8.1",
@@ -162,7 +162,7 @@
     }
   },
   "libraries": {
-    "Jolly2DEngine/2.8.0-rc.2": {
+    "Jolly2DEngine/2.8.0-rc.3": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

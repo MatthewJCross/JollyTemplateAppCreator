@@ -7,9 +7,15 @@ namespace JollyTemplateAppCreator
     {
 
 
+        private const string DefaultAuthor = "Matthew Cross MSc";
+        private const string DefaultCompany = "Jolly Software Inc";
+
+        private static string DefaultCopyright => $"© {DateTime.Now.Year} {DefaultCompany}. All rights reserved.";
+
         public MainWindow()
         {
             InitializeComponent();
+            ApplyMetadataDefaults();
             StateChanged += MainWindow_StateChanged;
             UpdateWindowButtons();
             HeadingChanged(this, new RoutedEventArgs());
@@ -97,6 +103,13 @@ namespace JollyTemplateAppCreator
             }
         }
 
+        private void ApplyMetadataDefaults()
+        {
+            AuthorBox.Text = DefaultAuthor;
+            CompanyBox.Text = DefaultCompany;
+            CopyrightBox.Text = DefaultCopyright;
+        }
+
         private void ResetForm(object sender, RoutedEventArgs e)
         {
             AppName.Text = "JollyNewApplication";
@@ -110,6 +123,9 @@ namespace JollyTemplateAppCreator
             MulticolorHeading.IsChecked = true;
             IncludeAbout.IsChecked = true;
             OpenSolution.IsChecked = true;
+            IncludeInstaller.IsChecked = false;
+            InstallerDesktopShortcut.IsChecked = false;
+            InstallerSelfContained.IsChecked = true;
             OptMvvm.IsChecked = true;
             OptRelay.IsChecked = true;
             OptAsync.IsChecked = true;
@@ -121,7 +137,7 @@ namespace JollyTemplateAppCreator
             OptDialogs.IsChecked = true;
             OptStatus.IsChecked = true;
             DescriptionBox.Text = "A WPF desktop application.";
-            AuthorBox.Clear();
+            ApplyMetadataDefaults();
             VersionBox.Text = "1.0.0";
             SetStatus("Ready");
         }
@@ -216,7 +232,12 @@ namespace JollyTemplateAppCreator
                 Status = OptStatus.IsChecked == true,
                 Description = DescriptionBox.Text,
                 Author = AuthorBox.Text,
-                Version = VersionBox.Text
+                Company = CompanyBox.Text,
+                Copyright = CopyrightBox.Text,
+                Version = VersionBox.Text,
+                IncludeInstaller = IncludeInstaller.IsChecked == true,
+                InstallerDesktopShortcut = InstallerDesktopShortcut.IsChecked == true,
+                InstallerSelfContained = InstallerSelfContained.IsChecked == true
             };
         }
 
@@ -272,11 +293,27 @@ namespace JollyTemplateAppCreator
                 OptStatus.IsChecked = options.Status;
                 DescriptionBox.Text = options.Description;
                 AuthorBox.Text = options.Author;
+                CompanyBox.Text = options.Company;
+                CopyrightBox.Text = options.Copyright;
                 VersionBox.Text = options.Version;
+                IncludeInstaller.IsChecked = options.IncludeInstaller;
+                InstallerDesktopShortcut.IsChecked = options.InstallerDesktopShortcut;
+                InstallerSelfContained.IsChecked = options.InstallerSelfContained;
             }
             catch (Exception ex)
             {
                 SetStatus(ex.Message);
+            }
+        }
+
+        private void AddInstallerToExisting(object sender, RoutedEventArgs e)
+        {
+            var dialog = new ExistingInstallerWindow(CompanyBox.Text.Trim()) { Owner = this };
+            if (dialog.ShowDialog() == true)
+            {
+                SetStatus("Added installer: " + dialog.CreatedInstallerPath);
+                MessageBox.Show(this, "WiX installer project added to solution.\n" + dialog.CreatedInstallerPath,
+                    "WiX installer", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 

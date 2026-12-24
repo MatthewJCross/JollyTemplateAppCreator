@@ -1,0 +1,74 @@
+<Window x:Class="JollyTemplateAppCreator.ExistingInstallerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Add WiX Installer to Existing Solution" Width="760" Height="870"
+        MinWidth="680" MinHeight="620" WindowStartupLocation="CenterOwner"
+        Background="#17202B" Foreground="#E7EDF5">
+    <Grid Margin="22">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,20">
+            <TextBlock Text="Add WiX installer" FontSize="23" FontWeight="SemiBold"/>
+            <TextBlock Text="Add an MSI project without changing your application project." Foreground="#B4C1D1" Margin="0,6,0,0"/>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,12,0">
+            <TextBlock Text="Visual Studio solution (.sln or .slnx)" Margin="0,0,0,5"/>
+            <DockPanel Margin="0,0,0,14">
+                <Button DockPanel.Dock="Right" Content="Browse..." Width="100" Margin="8,0,0,0" Click="BrowseSolution"/>
+                <TextBox x:Name="SolutionPath" Height="30" VerticalContentAlignment="Center" LostFocus="SolutionPathLostFocus"/>
+            </DockPanel>
+            <TextBlock Text="Application project (.csproj)" Margin="0,0,0,5"/>
+            <ComboBox x:Name="DiscoveredProjects" Height="30" Margin="0,0,0,6" DisplayMemberPath="DisplayName" SelectionChanged="DiscoveredProjectChanged"/>
+            <TextBlock x:Name="ProjectDiscoveryStatus" Text="Select a solution to discover its projects." Foreground="#B4C1D1" TextWrapping="Wrap" Margin="0,0,0,8"/>
+            <DockPanel Margin="0,0,0,14">
+                <Button DockPanel.Dock="Right" Content="Browse..." Width="100" Margin="8,0,0,0" Click="BrowseProject"/>
+                <TextBox x:Name="ProjectPath" Height="30" VerticalContentAlignment="Center"/>
+            </DockPanel>
+            <Grid Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,8,0"><TextBlock Text="MSI version" Margin="0,0,0,5"/><TextBox x:Name="VersionInput" Text="1.0.0" Height="30" VerticalContentAlignment="Center"/></StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0"><TextBlock Text="Manufacturer / company" Margin="0,0,0,5"/><TextBox x:Name="ManufacturerInput" Text="Jolly Software Inc" Height="30" VerticalContentAlignment="Center"/></StackPanel>
+            </Grid>
+            <TextBlock Text="Installation options" FontSize="16" FontWeight="SemiBold" Margin="0,5,0,10"/>
+            <CheckBox x:Name="StartMenuInput" Content="Start Menu shortcut" IsChecked="True" Margin="0,0,0,8"/>
+            <CheckBox x:Name="DesktopInput" Content="Desktop shortcut" Margin="0,0,0,8"/>
+            <CheckBox x:Name="PerMachineInput" Content="Install for all users (per-machine)" IsChecked="True" Margin="0,0,0,8"/>
+            <CheckBox x:Name="UpgradeInput" Content="Prevent downgrades" IsChecked="True" Margin="0,0,0,8"/>
+            <CheckBox x:Name="DirectoryInput" Content="Show installation directory selection wizard" Margin="0,0,0,8"/>
+            <TextBlock Text="WiX SDK" Margin="0,0,0,5"/>
+            <ComboBox x:Name="WixVersionInput" SelectedIndex="0" Height="30" Margin="0,0,0,12">
+                <ComboBoxItem Content="6.0.2"/><ComboBoxItem Content="7.0.1"/>
+            </ComboBox>
+            <TextBlock Text="Branding (optional files)" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,8"/>
+            <TextBlock Text="Application icon (.ico) — automatically taken from the selected project; optional override"/><TextBox x:Name="IconInput" Margin="0,3,0,8"/>
+            <TextBlock Text="Banner image (.bmp)"/><TextBox x:Name="BannerInput" Margin="0,3,0,8"/>
+            <TextBlock Text="Dialog image (.bmp)"/><TextBox x:Name="DialogInput" Margin="0,3,0,8"/>
+            <TextBlock Text="Licence agreement (.rtf)"/><TextBox x:Name="LicenseInput" Margin="0,3,0,8"/>
+            <TextBlock Text=".NET prerequisites" FontSize="16" FontWeight="SemiBold" Margin="0,6,0,8"/>
+            <Button Content="Detect application runtime" Width="190" HorizontalAlignment="Left" Click="DetectRuntime" Margin="0,0,0,8"/>
+            <TextBlock x:Name="RuntimeDetails" Text="Choose an application project, then detect its runtime." TextWrapping="Wrap" Foreground="#B4C1D1" Margin="0,0,0,8"/>
+            <CheckBox x:Name="SelfContainedInput" Content="Publish self-contained (win-x64; bundle .NET runtime)" IsChecked="True" Margin="0,0,0,10"/>
+            <CheckBox x:Name="BootstrapperInput" Content="Generate Setup.exe (WiX Burn bootstrapper)" IsChecked="True" Margin="0,0,0,8"/>
+            <TextBlock Text="Official offline .NET runtime installer EXE (required for framework-dependent Setup.exe)" TextWrapping="Wrap" Margin="0,0,0,5"/>
+            <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="Browse..." Width="100" Margin="8,0,0,0" Click="BrowseRuntimeInstaller"/>
+                <TextBox x:Name="RuntimeInstallerInput" Height="30" VerticalContentAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Text="Additional prerequisites (optional; requires Setup.exe)" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,8"/>
+            <TextBlock Text="Official Microsoft VC++ 2015–2022 x64 redistributable (VC_redist.x64.exe)" TextWrapping="Wrap" Margin="0,0,0,5"/>
+            <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="Browse..." Width="100" Margin="8,0,0,0" Click="BrowseVcRuntimeInstaller"/>
+                <TextBox x:Name="VcRuntimeInstallerInput" Height="30" VerticalContentAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Text="Official Microsoft WebView2 Evergreen standalone x64 installer" TextWrapping="Wrap" Margin="0,0,0,5"/>
+            <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="Browse..." Width="100" Margin="8,0,0,0" Click="BrowseWebView2Installer"/>
+                <TextBox x:Name="WebView2InstallerInput" Height="30" VerticalContentAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Text="Leave optional installer paths empty to exclude them. Setup.exe checks machine-wide prerequisites before installing the MSI; test on a clean Windows VM." TextWrapping="Wrap" Foreground="#F4C87A" Margin="0,0,0,10"/>
+            <TextBlock Text="The application will be published when the WiX project is built. An existing installer folder will not be overwritten." TextWrapping="Wrap" Foreground="#B4C1D1"/>
+        </StackPanel></ScrollViewer>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Width="100" Margin="0,0,10,0" IsCancel="True"/>
+            <Button Content="Add Installer" Width="130" Click="AddInstaller" IsDefault="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

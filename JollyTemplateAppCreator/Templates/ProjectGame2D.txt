@@ -11,6 +11,9 @@
         <ApplicationIcon>Resources/App.ico</ApplicationIcon>
         <Version>__VERSION__</Version>
         <Authors>__AUTHOR__</Authors>
+        <Company>__COMPANY__</Company>
+        <Copyright>__COPYRIGHT__</Copyright>
+        <Product>__NAME__</Product>
         <Description>__DESCRIPTION__</Description>
         <RootNamespace>__NS__</RootNamespace>
     </PropertyGroup>

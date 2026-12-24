@@ -21,6 +21,47 @@ It removes the repetitive setup involved in starting new utilities, editors, emu
 - Compact creator form with aligned input fields and side-by-side options, without a form scrollbar.
 - Destination validation and protection against overwriting existing projects.
 
+## WiX installer generation
+
+JollyTemplateAppCreator can generate WiX Toolset MSI installers for new applications or add installer projects to an existing Visual Studio solution. The generator supports WiX SDK 6.0.2 and 7.0.1, with optional Burn `Setup.exe` bootstrapper generation.
+
+### Creating an installer
+
+1. Create a new application with installer generation enabled, or use **Add WiX to existing** and select the solution and application `.csproj`.
+2. Choose the installer version, publisher, installation scope, shortcut options and whether to publish self-contained.
+3. Optionally select a custom `.ico`, MSI UI artwork, licence, and offline prerequisite installers.
+4. Generate the installer projects, then build the solution in Visual Studio or use `dotnet build` on the `.wixproj` files.
+
+The generator creates an MSI project in `<ApplicationName>.Installer/` and, if selected, a Burn bootstrapper project in its `Bootstrapper/` subdirectory. The MSI publishes the application for `win-x64` before packaging its published files. The MSI and bootstrapper have separate WiX source files. Generated installers are not overwritten when the installer directory already exists.
+
+The MSI supports optional Start Menu and desktop shortcuts, per-machine or per-user installation, upgrade/downgrade rules, and an optional install-directory UI. The Burn bootstrapper can include offline .NET runtime, Visual C++ runtime and WebView2 installers when configured; it does not automatically download these prerequisites.
+
+### Icons and installer branding
+
+The generator first reads `<ApplicationIcon>` from the application's `.csproj`, then checks common `App.ico` locations. A manually selected installer icon takes precedence.
+
+- **Application and shortcuts:** the installed application's executable supplies its icon; generated shortcuts target that executable.
+- **Installed Apps:** the MSI includes `ARPPRODUCTICON` when an icon is available.
+- **Setup.exe:** Burn's executable icon is set from the application `.ico`.
+- **Installer logo:** a PNG is generated from the application icon for the standard Burn UI.
+- **Setup window title bar and taskbar:** a compatible custom WiX bootstrapper theme is currently required. Place a WiX 6 `RtfTheme.xml`-compatible theme at `Assets/InstallerTheme.xml` **inside the generated installer directory before bootstrapper generation**. The generator sets `Window/@IconFile` and embeds the `.ico` payload. If no theme is available, the standard theme is retained, so the window and taskbar icons may remain generic. This is not yet a fully automatic feature.
+- **MSI file in Explorer:** Windows normally shows the registered Windows Installer file-type icon; it is not controlled by `ARPPRODUCTICON`.
+
+### Licence
+
+The bootstrapper uses an explicitly supplied RTF licence when available. Otherwise it generates an editable generic proprietary EULA as `Bootstrapper/License.rtf`. **Review and replace the default licence before distributing software**, especially if the application uses an open-source or other existing licence. The generated text is a starting template, not legal advice.
+
+### Building and testing
+
+From the solution directory, build the generated MSI first, then the optional bootstrapper:
+
+```powershell
+dotnet build ".\<ApplicationName>.Installer\<ApplicationName>.Installer.wixproj" -c Release -p:Platform=x64
+dotnet build ".\<ApplicationName>.Installer\Bootstrapper\<ApplicationName>.Setup.wixproj" -c Release -p:Platform=x64
+```
+
+Verify installation, application launch, shortcuts, Installed Apps branding, uninstall and upgrades on a Windows test machine. A successful build does not by itself validate installer behaviour. The MSI can be distributed directly, but `Setup.exe` is preferred when bundled prerequisites or branded setup UI are needed.
+
 ## Requirements
 
 - Windows with the .NET 10 SDK and WPF desktop development support.
@@ -287,6 +328,8 @@ Optional files are omitted when their features are not selected, subject to the 
 | `MainWindow.xaml` | Creator form and compact layout. |
 | `MainWindow.xaml.cs` | Form handling, profile persistence, heading preview and generation commands. |
 | `Generator.cs` | Input validation, template substitution, conditional file generation and solution creation. |
+| `InstallerProjectGenerator.cs` | WiX MSI generation, application publishing, shortcuts, assets and solution integration. |
+| `WixBootstrapperGenerator.cs` | Burn bootstrapper, prerequisites, licence, logo and optional custom theme. |
 | `Templates/Project.txt` | Standard WPF project template. |
 | `Templates/ProjectEngine.txt` | Engine-enabled project template and NuGet dependencies. |
 | `Templates/Window*.txt` and `Templates/Code*.txt` | Generated main windows and code-behind. |

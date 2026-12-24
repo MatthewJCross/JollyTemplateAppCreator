@@ -1,4 +1,6 @@
-<Window x:Class="JollyTemplateAppCreator.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JollyTemplateAppCreator" Width="900" Height="620" MinWidth="880" MinHeight="620" Background="#10151C" Foreground="#E5EDF5" FontFamily="Segoe UI" WindowStyle="None" Icon="Resources/App.ico">
+<Window x:Class="JollyTemplateAppCreator.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
+        Title="JollyTemplateAppCreator" Width="900" Height="760" MinWidth="880" MinHeight="620" Background="#10151C" Foreground="#E5EDF5" FontFamily="Segoe UI" WindowStyle="None" Icon="Resources/App.ico">
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
@@ -54,6 +56,7 @@
             <Menu Background="Transparent" Foreground="#E5EDF5">
                 <MenuItem Header="_File">
                     <MenuItem Header="_New" Click="ResetForm"/>
+                    <MenuItem Header="Add Installer to Existing Solution..." Click="AddInstallerToExisting"/>
                     <Separator/>
                     <MenuItem Header="E_xit" Command="{x:Static SystemCommands.CloseWindowCommand}"/>
                 </MenuItem>
@@ -156,6 +159,9 @@
                         <CheckBox x:Name="IncludeAbout" Content="Include About window" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                         <CheckBox x:Name="Unsafe" Content="Enable unsafe code" Style="{StaticResource OptionStyle}"/>
                         <CheckBox x:Name="OpenSolution" Content="Open solution after creation" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                        <CheckBox x:Name="IncludeInstaller" Content="Include WiX MSI installer project" Style="{StaticResource OptionStyle}"/>
+                        <CheckBox x:Name="InstallerDesktopShortcut" Content="Installer desktop shortcut" Style="{StaticResource OptionStyle}"/>
+                        <CheckBox x:Name="InstallerSelfContained" Content="Self-contained installer publish" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                         <TextBlock x:Name="HeadingPreview" FontSize="16" FontWeight="SemiBold" Height="22" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, ElementName=AppName}"/>
                     </StackPanel>
                 </Border>
@@ -189,15 +195,21 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="32"/>
                     <RowDefinition Height="32"/>
+                    <RowDefinition Height="32"/>
+                    <RowDefinition Height="32"/>
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Text="Application description" Style="{StaticResource FormLabelStyle}"/>
                 <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" x:Name="DescriptionBox" Text="A WPF desktop application." Style="{StaticResource FormTextBoxStyle}"/>
 
-                <TextBlock Grid.Row="1" Text="Author / company" Style="{StaticResource FormLabelStyle}"/>
+                <TextBlock Grid.Row="1" Text="Author" Style="{StaticResource FormLabelStyle}"/>
                 <TextBox Grid.Row="1" Grid.Column="1" x:Name="AuthorBox" Style="{StaticResource FormTextBoxStyle}"/>
                 <TextBlock Grid.Row="1" Grid.Column="2" Text="Initial version" Style="{StaticResource FormLabelStyle}" Margin="12,0,8,0"/>
                 <TextBox Grid.Row="1" Grid.Column="3" x:Name="VersionBox" Text="1.0.0" Style="{StaticResource FormTextBoxStyle}"/>
+                <TextBlock Grid.Row="2" Text="Company" Style="{StaticResource FormLabelStyle}"/>
+                <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" x:Name="CompanyBox" Style="{StaticResource FormTextBoxStyle}"/>
+                <TextBlock Grid.Row="3" Text="Copyright" Style="{StaticResource FormLabelStyle}"/>
+                <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" x:Name="CopyrightBox" Style="{StaticResource FormTextBoxStyle}"/>
             </Grid>
 
             <Grid Grid.Row="5" Margin="0,8,0,0">
@@ -206,10 +218,12 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0" Content="Save profile" Click="SaveProfile" Width="110" Height="32" Style="{StaticResource FormButtonStyle}"/>
                 <Button Grid.Column="1" Content="Load profile" Click="LoadProfile" Width="110" Height="32" Margin="6,0,0,0" Style="{StaticResource FormButtonStyle}"/>
-                <Button Grid.Column="3" Content="Create project" Click="Create" Width="154" Height="32" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Style="{StaticResource FormButtonStyle}"/>
+                <Button Grid.Column="3" Content="Add WiX to existing" Click="AddInstallerToExisting" Width="170" Height="32" Margin="0,0,8,0" FontWeight="SemiBold" Foreground="#82C6FF" BorderBrush="#438FD0" Background="#203A54" Style="{StaticResource FormButtonStyle}"/>
+                <Button Grid.Column="4" Content="Create project" Click="Create" Width="154" Height="32" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Style="{StaticResource FormButtonStyle}"/>
             </Grid>
         </Grid>
 

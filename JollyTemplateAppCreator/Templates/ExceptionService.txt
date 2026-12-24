@@ -8,7 +8,7 @@ namespace __NS__.Services
         {
             app.DispatcherUnhandledException += (_, e) => Report(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (_, e) => Report(e.ExceptionObject as Exception ?? new Exception(e.ExceptionObject.ToString()));
-            TaskScheduler.UnobservedTaskException += (_, e) => Report(e.Exception);
+            TaskScheduler.UnobservedTaskException += (_, e) => { Report(e.Exception); e.SetObserved(); };
         }
 
         private static void Report(Exception exception)

@@ -1,0 +1,51 @@
+using System.IO;
+using __NS__.Core;
+
+namespace __NS__.ViewModels
+{
+    public sealed class MainViewModel : ViewModelBase
+    {
+        private string _documentText = string.Empty;
+        private string? _documentPath;
+        private string _status = "Ready";
+
+        public string DocumentText
+        {
+            get => _documentText;
+            set => SetProperty(ref _documentText, value);
+        }
+
+        public string? DocumentPath
+        {
+            get => _documentPath;
+            private set => SetProperty(ref _documentPath, value);
+        }
+
+        public string Status
+        {
+            get => _status;
+            private set => SetProperty(ref _status, value);
+        }
+
+        public void NewDocument()
+        {
+            DocumentText = string.Empty;
+            DocumentPath = null;
+            Status = "New document";
+        }
+
+        public void OpenDocument(string path)
+        {
+            DocumentText = File.ReadAllText(path);
+            DocumentPath = path;
+            Status = "Opened " + Path.GetFileName(path);
+        }
+
+        public void SaveDocument(string path)
+        {
+            File.WriteAllText(path, DocumentText);
+            DocumentPath = path;
+            Status = "Saved " + Path.GetFileName(path);
+        }
+    }
+}

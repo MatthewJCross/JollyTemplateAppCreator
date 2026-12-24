@@ -20,6 +20,11 @@ namespace JollyTemplateAppCreator
             UpdateWindowButtons();
             HeadingChanged(this, new RoutedEventArgs());
             UpdateTemplateOptions();
+            AddHandler(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent, new System.Windows.Controls.SelectionChangedEventHandler(PreviewSelectionChanged));
+            AddHandler(System.Windows.Controls.Primitives.ToggleButton.CheckedEvent, new RoutedEventHandler(PreviewOptionChanged));
+            AddHandler(System.Windows.Controls.Primitives.ToggleButton.UncheckedEvent, new RoutedEventHandler(PreviewOptionChanged));
+            AddHandler(System.Windows.Controls.Primitives.TextBoxBase.TextChangedEvent, new System.Windows.Controls.TextChangedEventHandler(PreviewTextChanged));
+            Loaded += (_, _) => RefreshPreview();
         }
 
 
@@ -127,6 +132,11 @@ namespace JollyTemplateAppCreator
             InstallerDesktopShortcut.IsChecked = false;
             InstallerSelfContained.IsChecked = true;
             OptMvvm.IsChecked = true;
+            OptRecentFiles.IsChecked = true;
+            OptNotifications.IsChecked = true;
+            OptSingleInstance.IsChecked = false;
+            OptDiagnostics.IsChecked = true;
+            OptGenerateTests.IsChecked = true;
             OptRelay.IsChecked = true;
             OptAsync.IsChecked = true;
             OptLogging.IsChecked = true;
@@ -136,10 +146,82 @@ namespace JollyTemplateAppCreator
             OptExceptions.IsChecked = true;
             OptDialogs.IsChecked = true;
             OptStatus.IsChecked = true;
+            LayoutSelector.SelectedIndex = 0;
+            ThemeSelector.SelectedIndex = 0;
+            OptStarterCommands.IsChecked = true;
+            ToolbarStyleSelector.SelectedIndex = 0;
+            WindowFrameSelector.SelectedIndex = 0;
+            OptPerformanceTiming.IsChecked = true;
+            MenuSeparators.IsChecked = true;
+            StatusMessageOption.IsChecked = true;
+            StatusProgressOption.IsChecked = true;
+            StatusDurationOption.IsChecked = false;
+            StatusVersionOption.IsChecked = true;
             DescriptionBox.Text = "A WPF desktop application.";
             ApplyMetadataDefaults();
             VersionBox.Text = "1.0.0";
             SetStatus("Ready");
+        }
+
+
+        private void PreviewSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            QueuePreview();
+        }
+
+        private void PreviewOptionChanged(object sender, RoutedEventArgs e)
+        {
+            QueuePreview();
+        }
+
+        private void PreviewTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            QueuePreview();
+        }
+
+        private bool _previewQueued;
+
+        private void QueuePreview()
+        {
+            if (_previewQueued || !IsLoaded)
+            {
+                return;
+            }
+
+            _previewQueued = true;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _previewQueued = false;
+                RefreshPreview();
+            }), System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        private void RefreshPreview()
+        {
+            if (EmbeddedPreview is null)
+            {
+                return;
+            }
+
+            EmbeddedPreview.UpdatePreview(AppName.Text, ToolbarStyleSelector.SelectedIndex,
+                MenuSeparators.IsChecked == true, OptStatus.IsChecked == true,
+                StatusMessageOption.IsChecked == true, StatusProgressOption.IsChecked == true,
+                StatusDurationOption.IsChecked == true, StatusVersionOption.IsChecked == true,
+                VersionBox.Text, TemplateSelector.SelectedIndex, WindowFrameSelector.SelectedIndex, LayoutSelector.SelectedIndex, ThemeSelector.SelectedIndex);
+        }
+
+        private void OpenPreview(object sender, RoutedEventArgs e)
+        {
+            var preview = new LivePreviewWindow
+            {
+                Owner = this
+            };
+            preview.Preview.UpdatePreview(AppName.Text, ToolbarStyleSelector.SelectedIndex,
+                MenuSeparators.IsChecked == true, OptStatus.IsChecked == true,
+                StatusMessageOption.IsChecked == true, StatusProgressOption.IsChecked == true,
+                StatusDurationOption.IsChecked == true, StatusVersionOption.IsChecked == true,
+                VersionBox.Text, TemplateSelector.SelectedIndex, WindowFrameSelector.SelectedIndex, LayoutSelector.SelectedIndex, ThemeSelector.SelectedIndex);
+            preview.ShowDialog();
         }
 
         private void About(object sender, RoutedEventArgs e)
@@ -217,10 +299,26 @@ namespace JollyTemplateAppCreator
             return new StarterOptions
             {
                 Template = template,
+                Layout = (ApplicationLayout)LayoutSelector.SelectedIndex,
+                Theme = (ApplicationTheme)ThemeSelector.SelectedIndex,
+                StarterCommands = OptStarterCommands.IsChecked == true,
+                ToolbarStyle = (ToolbarAppearance)ToolbarStyleSelector.SelectedIndex,
+                WindowFrame = (WindowFrameAppearance)WindowFrameSelector.SelectedIndex,
+                PerformanceTiming = OptPerformanceTiming.IsChecked == true,
+                MenuSeparators = MenuSeparators.IsChecked == true,
+                StatusMessage = StatusMessageOption.IsChecked == true,
+                StatusProgress = StatusProgressOption.IsChecked == true,
+                StatusDuration = StatusDurationOption.IsChecked == true,
+                StatusVersion = StatusVersionOption.IsChecked == true,
                 LogicalWidth = width,
                 LogicalHeight = height,
                 StartFullscreen = GameFullscreen.IsChecked == true,
                 Mvvm = OptMvvm.IsChecked == true,
+                RecentFiles = OptRecentFiles.IsChecked == true,
+                Notifications = OptNotifications.IsChecked == true,
+                SingleInstance = OptSingleInstance.IsChecked == true,
+                Diagnostics = OptDiagnostics.IsChecked == true,
+                GenerateTests = OptGenerateTests.IsChecked == true,
                 Relay = OptRelay.IsChecked == true,
                 Async = OptAsync.IsChecked == true,
                 Logging = OptLogging.IsChecked == true,
@@ -278,10 +376,26 @@ namespace JollyTemplateAppCreator
             {
                 var options = System.Text.Json.JsonSerializer.Deserialize<StarterOptions>(System.IO.File.ReadAllText(dialog.FileName)) ?? new StarterOptions();
                 TemplateSelector.SelectedIndex = Enum.IsDefined(options.Template) ? (int)options.Template : 0;
+                LayoutSelector.SelectedIndex = Enum.IsDefined(options.Layout) ? (int)options.Layout : 0;
+                ThemeSelector.SelectedIndex = Enum.IsDefined(options.Theme) ? (int)options.Theme : 0;
+                OptStarterCommands.IsChecked = options.StarterCommands;
+                ToolbarStyleSelector.SelectedIndex = Enum.IsDefined(options.ToolbarStyle) ? (int)options.ToolbarStyle : 0;
+                WindowFrameSelector.SelectedIndex = Enum.IsDefined(options.WindowFrame) ? (int)options.WindowFrame : 0;
+                OptPerformanceTiming.IsChecked = options.PerformanceTiming;
+                MenuSeparators.IsChecked = options.MenuSeparators;
+                StatusMessageOption.IsChecked = options.StatusMessage;
+                StatusProgressOption.IsChecked = options.StatusProgress;
+                StatusDurationOption.IsChecked = options.StatusDuration;
+                StatusVersionOption.IsChecked = options.StatusVersion;
                 GameWidth.Text = options.LogicalWidth.ToString();
                 GameHeight.Text = options.LogicalHeight.ToString();
                 GameFullscreen.IsChecked = options.StartFullscreen;
                 OptMvvm.IsChecked = options.Mvvm;
+                OptRecentFiles.IsChecked = options.RecentFiles;
+                OptNotifications.IsChecked = options.Notifications;
+                OptSingleInstance.IsChecked = options.SingleInstance;
+                OptDiagnostics.IsChecked = options.Diagnostics;
+                OptGenerateTests.IsChecked = options.GenerateTests;
                 OptRelay.IsChecked = options.Relay;
                 OptAsync.IsChecked = options.Async;
                 OptLogging.IsChecked = options.Logging;
@@ -314,6 +428,20 @@ namespace JollyTemplateAppCreator
                 SetStatus("Added installer: " + dialog.CreatedInstallerPath);
                 MessageBox.Show(this, "WiX installer project added to solution.\n" + dialog.CreatedInstallerPath,
                     "WiX installer", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+
+        private void ValidateProject(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var issues = Generator.Validate(AppName.Text.Trim(), Folder.Text.Trim(), IconPath.Text.Trim(), ReadOptions());
+                MessageBox.Show(this, string.Join(Environment.NewLine, issues), "Project validation", MessageBoxButton.OK,
+                    issues.Any(issue => issue.StartsWith("ERROR:", StringComparison.Ordinal)) ? MessageBoxImage.Warning : MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Project validation", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 

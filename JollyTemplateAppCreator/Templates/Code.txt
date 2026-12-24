@@ -77,6 +77,8 @@ __INIT__
         }
         #endregion
 
+__COMMAND_CODE__
+
 __EXTRA__
 
 __ABOUT_HANDLER__

@@ -1,0 +1,14 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace __APP_NAME__.Tests
+{
+    [TestClass]
+    public sealed class StarterTests
+    {
+        [TestMethod]
+        public void ApplicationAssemblyHasExpectedName()
+        {
+            Assert.AreEqual("__APP_NAME__", typeof(__APP_NAME__.App).Assembly.GetName().Name);
+        }
+    }
+}

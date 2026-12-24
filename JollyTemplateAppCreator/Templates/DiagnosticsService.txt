@@ -1,0 +1,35 @@
+using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+
+namespace __NS__.Services
+{
+    public static class DiagnosticsService
+    {
+        public static string CreateReport(string destinationZip)
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "__NS__-diagnostics-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "system.txt"),
+                    $"Application: {Assembly.GetEntryAssembly()?.GetName().Name}\nVersion: {Assembly.GetEntryAssembly()?.GetName().Version}\nOS: {Environment.OSVersion}\nRuntime: {Environment.Version}\nUTC: {DateTime.UtcNow:O}\n");
+                var logs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "__NS__", "Logs");
+                if (Directory.Exists(logs))
+                {
+                    foreach (var log in Directory.EnumerateFiles(logs, "*.log").OrderByDescending(File.GetLastWriteTimeUtc).Take(5))
+                    {
+                        File.Copy(log, Path.Combine(folder, Path.GetFileName(log)));
+                    }
+                }
+                if (File.Exists(destinationZip)) File.Delete(destinationZip);
+                ZipFile.CreateFromDirectory(folder, destinationZip);
+                return destinationZip;
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+    }
+}

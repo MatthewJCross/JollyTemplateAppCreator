@@ -1,0 +1,51 @@
+        private ViewModels.MainViewModel DocumentModel => (ViewModels.MainViewModel)DataContext;
+        private void NewDocument(object sender, ExecutedRoutedEventArgs e)
+        {
+            DocumentModel.NewDocument();
+            SetStatus(DocumentModel.Status);
+        }
+        private void OpenDocument(object sender, ExecutedRoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Text files|*.txt;*.md;*.json;*.xml;*.cs|All files|*.*" };
+            if (dialog.ShowDialog(this) != true) return;
+            try
+            {
+                DocumentModel.OpenDocument(dialog.FileName);
+                __RECENT_FILES__
+                SetStatus(DocumentModel.Status);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Open failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        private void SaveDocument(object sender, ExecutedRoutedEventArgs e)
+        {
+            if (DocumentModel.DocumentPath == null)
+            {
+                SaveDocumentAs(sender, e);
+                return;
+            }
+            WriteDocument(DocumentModel.DocumentPath);
+        }
+        private void SaveDocumentAs(object sender, ExecutedRoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text files|*.txt|Markdown|*.md|All files|*.*", FileName = DocumentModel.DocumentPath == null ? "Untitled.txt" : System.IO.Path.GetFileName(DocumentModel.DocumentPath) };
+            if (dialog.ShowDialog(this) == true) WriteDocument(dialog.FileName);
+        }
+        private void WriteDocument(string path)
+        {
+            try
+            {
+                DocumentModel.SaveDocument(path);
+                SetStatus(DocumentModel.Status);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Save failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        private void CanUndoDocument(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = DocumentEditor.CanUndo;
+        private void CanRedoDocument(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = DocumentEditor.CanRedo;
+        private void UndoDocument(object sender, ExecutedRoutedEventArgs e) => DocumentEditor.Undo();
+        private void RedoDocument(object sender, ExecutedRoutedEventArgs e) => DocumentEditor.Redo();

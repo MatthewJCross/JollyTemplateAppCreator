@@ -1,0 +1,43 @@
+using System.Diagnostics;
+using System.Threading;
+
+namespace __NS__.Services
+{
+    /// <summary>Measures an operation and writes its duration through the application logger.</summary>
+    public sealed class OperationTimer : IDisposable
+    {
+        private readonly string _name;
+        private readonly Stopwatch _watch;
+        private readonly TimeSpan? _warningThreshold;
+        private int _disposed;
+
+        public OperationTimer(string name, TimeSpan? warningThreshold = null)
+        {
+            _name = string.IsNullOrWhiteSpace(name) ? "Operation" : name;
+            _warningThreshold = warningThreshold;
+            _watch = Stopwatch.StartNew();
+            Logger.Info($"{_name} started");
+        }
+
+        public TimeSpan Elapsed => _watch.Elapsed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
+            _watch.Stop();
+            string message = $"{_name} completed ({_watch.Elapsed.TotalMilliseconds:N1} ms)";
+            if (_warningThreshold.HasValue && _watch.Elapsed > _warningThreshold.Value)
+            {
+                Logger.Warning(message + " - exceeded warning threshold");
+            }
+            else
+            {
+                Logger.Info(message);
+            }
+        }
+    }
+}

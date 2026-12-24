@@ -1,0 +1,64 @@
+        private string? _documentPath;
+        private readonly Services.SettingsService<Services.DocumentPreferences> _preferences = new();
+
+        private void NewDocument(object sender, ExecutedRoutedEventArgs e)
+        {
+            DocumentEditor.Clear();
+            _documentPath = null;
+            SetStatus("New document");
+        }
+
+        private void OpenDocument(object sender, ExecutedRoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Text files|*.txt;*.md;*.json;*.xml;*.cs|All files|*.*" };
+            if (dialog.ShowDialog(this) != true) return;
+            try
+            {
+                DocumentEditor.Text = System.IO.File.ReadAllText(dialog.FileName);
+                __RECENT_FILES__
+                _documentPath = dialog.FileName;
+                var settings = _preferences.Load();
+                settings.LastOpenedFile = _documentPath;
+                _preferences.Save(settings);
+                SetStatus("Opened " + System.IO.Path.GetFileName(_documentPath));
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(this, ex.Message, "Open failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void SaveDocument(object sender, ExecutedRoutedEventArgs e)
+        {
+            if (_documentPath == null)
+            {
+                SaveDocumentAs(sender, e);
+                return;
+            }
+            WriteDocument(_documentPath);
+        }
+
+        private void SaveDocumentAs(object sender, ExecutedRoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text files|*.txt|Markdown|*.md|All files|*.*", FileName = _documentPath == null ? "Untitled.txt" : System.IO.Path.GetFileName(_documentPath) };
+            if (dialog.ShowDialog(this) == true) WriteDocument(dialog.FileName);
+        }
+
+        private void WriteDocument(string path)
+        {
+            try
+            {
+                System.IO.File.WriteAllText(path, DocumentEditor.Text);
+                _documentPath = path;
+                SetStatus("Saved " + System.IO.Path.GetFileName(path));
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(this, ex.Message, "Save failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void CanUndoDocument(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = DocumentEditor.CanUndo;
+        private void CanRedoDocument(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = DocumentEditor.CanRedo;
+        private void UndoDocument(object sender, ExecutedRoutedEventArgs e) => DocumentEditor.Undo();
+        private void RedoDocument(object sender, ExecutedRoutedEventArgs e) => DocumentEditor.Redo();

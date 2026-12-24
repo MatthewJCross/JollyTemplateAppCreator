@@ -4,12 +4,73 @@ JollyTemplateAppCreator is a Windows desktop application that generates standalo
 
 It removes the repetitive setup involved in starting new utilities, editors, emulators, visualisation tools and games, while keeping the generated source code fully editable in Visual Studio.
 
+## Recent generator improvements (December 2026)
+
+The current generator includes several additions beyond the original starter template:
+
+| Area | Available options and behaviour |
+| --- | --- |
+| Window appearance | Jolly custom frame or standard Windows frame; dark and light application themes; compact horizontal section separators. |
+| Toolbars | Rounded, flat or icon toolbar styling; generated command/tooltips infrastructure. |
+| Live preview | Embedded preview plus a larger preview window for checking appearance before generation. The preview is a representation, not a running generated application. |
+| Layouts | Standard, split-view, sidebar navigation, tabbed documents and dashboard starter layouts for standard WPF applications. |
+| Status bar | Optional status text, progress, elapsed application time and version fields. |
+| Documents and MVVM | Starter New/Open/Save/Save As/Undo/Redo functionality, keyboard shortcuts and ViewModel-based document state where MVVM is selected. |
+| Persistence | JSON-backed application preferences, including window and document-related settings. |
+| Diagnostics | Optional exception reporting, diagnostics collection and ZIP export. |
+| Performance | Optional `Stopwatch`-based operation timing through the generated logger. |
+| Optional services | Recent-files tracking, notification service and single-instance application support. |
+| Tests | Optional MSTest project; restoring test packages requires configured NuGet sources. |
+| Validation | Pre-generation checks for project configuration, output paths and related inputs. |
+| About dialog | Updated About presentation with application metadata and improved selection of ICO image resolutions. |
+| Notifications | A themed visual notification popup driven by the notification service. |
+
+The generator retains its existing WiX MSI and Burn bootstrapper functionality, JSON profiles, `.gitignore` generation and optional Jolly2DEngine templates. Not all options apply to engine-based applications; layout and document features primarily target standard WPF projects.
+
+### Quick start
+
+1. Open `JollyTemplateAppCreator.slnx` in Visual Studio with the .NET 10 desktop workload installed.
+2. Build for **x64**. If Visual Studio's XAML designer reports that custom elements need building, rebuild the solution and reopen the designer. A designer warning alone does not establish that the project fails to compile.
+3. Enter the application name, namespace, output location and metadata.
+4. Select a template, window frame, theme, layout and toolbar style. Review the live preview.
+5. Select optional infrastructure (MVVM, logger, timing, settings, diagnostics, notifications and tests) as required.
+6. Validate the configuration, then generate the solution and build the generated application.
+7. If packaging is required, configure WiX installer options and test the resulting MSI/Setup.exe on a clean Windows machine.
+
+### Notes on recent features
+
+**Window frames and preview:** The Jolly custom frame renders its own title bar. Standard Windows frame uses native window chrome. The standalone preview should not show two title bars; if it does, verify that the latest generated files and creator build are in use. The live preview does not execute application logic.
+
+**About dialog and icons:** The About dialog reads application information and selects an appropriate image from the `.ico` resource. Image selection cannot improve inherently low-resolution source artwork. Supply a crisp multi-resolution ICO if the application icon appears blurry.
+
+**Notifications:** The notification service raises notifications and, when enabled, presents a themed popup. It is an in-application notification, not a Windows Action Center toast.
+
+**Operation timing:** The generated timer measures elapsed execution time with `Stopwatch` and can log a warning when a configured threshold is exceeded. It logs elapsed time on disposal, including exceptional exits; a thrown exception is not automatically labelled as a failed operation unless the caller explicitly reports failure.
+
+**MVVM:** MVVM remains optional. Generated ViewModels and commands handle application/document state; window-specific WPF interactions such as file dialogs and routed events can remain in the view layer. The document starter is a foundation, not a complete multi-document editor.
+
+**Testing:** The optional MSTest project is a starter test suite, not proof that every generated configuration has been verified. Test both dark and light themes, both frame styles, and generated solutions with and without optional services.
+
+### Suggested verification matrix
+
+| Scenario | Check |
+| --- | --- |
+| Standard WPF + dark + custom frame | Window title, separators, toolbar, status bar, About dialog. |
+| Standard WPF + light + native frame | Native caption, readable contrast, menu and toolbar resources. |
+| MVVM + document commands | Keyboard shortcuts, Open/Save/Save As, undo/redo state. |
+| Optional services | Notification popup, recent files, settings persistence and single-instance handling. |
+| Diagnostics and timing | Log output, duration reporting and diagnostics export. |
+| MSTest enabled | Solution restores, compiles and runs its generated tests. |
+| WiX packaging | MSI, bootstrapper, application icons, installer logo and uninstall. |
+
+**Build status:** This documentation describes the source templates and options. It does not imply that every configuration has been compiled or runtime-tested on Windows.
+
 ## Features
 
 - Generates .NET 10 Windows WPF applications targeting x64.
 - Explicit x64 solution-to-project platform mapping for every template, including standard WPF.
 - Creates a Visual Studio solution (`.slnx`), project, source files, starter README and Git ignore file.
-- Frameless, resizable dark-themed windows with custom caption controls, menus and a status bar.
+- Resizable WPF windows with either Jolly custom chrome or standard Windows chrome, dark/light themes, menus, toolbar options and optional status bar.
 - Optional multicolour application heading with a live preview.
 - Custom ICO file selection or bundled default icon.
 - Optional About window displaying application information, framework and process architecture.

@@ -1,0 +1,26 @@
+using System.IO;
+using System.Text.Json;
+
+namespace __NS__.Services
+{
+    public sealed class RecentFilesService
+    {
+        private readonly string _path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "__NS__", "recent-files.json");
+        public IReadOnlyList<string> GetRecentFiles()
+        {
+            try
+            {
+                return File.Exists(_path) ? JsonSerializer.Deserialize<List<string>>(File.ReadAllText(_path)) ?? new List<string>() : new List<string>();
+            }
+            catch (IOException) { return Array.Empty<string>(); }
+            catch (JsonException) { return Array.Empty<string>(); }
+        }
+        public void Add(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            var files = GetRecentFiles().Where(x => !string.Equals(x, path, StringComparison.OrdinalIgnoreCase)).Prepend(path).Take(12).ToList();
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            File.WriteAllText(_path, JsonSerializer.Serialize(files, new JsonSerializerOptions { WriteIndented = true }));
+        }
+    }
+}

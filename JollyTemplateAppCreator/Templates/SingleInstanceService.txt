@@ -1,0 +1,26 @@
+using System.Threading;
+
+namespace __NS__.Services
+{
+    public static class SingleInstanceService
+    {
+        private static Mutex? _mutex;
+        public static bool TryAcquire()
+        {
+            _mutex = new Mutex(true, @"Local\__NS__-Application", out bool createdNew);
+            if (!createdNew)
+            {
+                _mutex.Dispose();
+                _mutex = null;
+            }
+            return createdNew;
+        }
+        public static void Release()
+        {
+            if (_mutex == null) return;
+            _mutex.ReleaseMutex();
+            _mutex.Dispose();
+            _mutex = null;
+        }
+    }
+}

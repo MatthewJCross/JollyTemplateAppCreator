@@ -1,6 +1,6 @@
 <Window x:Class="JollyTemplateAppCreator.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
-        Title="JollyTemplateAppCreator" Width="900" Height="760" MinWidth="880" MinHeight="620" Background="#10151C" Foreground="#E5EDF5" FontFamily="Segoe UI" WindowStyle="None" Icon="Resources/App.ico">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:JollyTemplateAppCreator" 
+        Title="JollyTemplateAppCreator" Width="990" Height="1040" MinWidth="900" MinHeight="720" Background="#10151C" Foreground="#E5EDF5" FontFamily="Segoe UI" WindowStyle="None" Icon="Resources/App.ico">
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
@@ -162,6 +162,40 @@
                         <CheckBox x:Name="IncludeInstaller" Content="Include WiX MSI installer project" Style="{StaticResource OptionStyle}"/>
                         <CheckBox x:Name="InstallerDesktopShortcut" Content="Installer desktop shortcut" Style="{StaticResource OptionStyle}"/>
                         <CheckBox x:Name="InstallerSelfContained" Content="Self-contained installer publish" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                        <TextBlock Text="Window frame" Foreground="#90A4B8" Margin="0,7,0,3"/>
+                        <ComboBox x:Name="WindowFrameSelector" SelectedIndex="0" Height="26" ToolTip="Choose a custom Jolly title bar or the native Windows title bar.">
+                            <ComboBoxItem Content="Jolly custom frame"/>
+                            <ComboBoxItem Content="Standard Windows frame"/>
+                        </ComboBox>
+                        <TextBlock Text="Application layout" Foreground="#90A4B8" Margin="0,7,0,3"/>
+                        <ComboBox x:Name="LayoutSelector" SelectedIndex="0" Height="26" ToolTip="Initial main-panel layout for generated WPF applications.">
+                            <ComboBoxItem Content="Standard"/>
+                            <ComboBoxItem Content="Split-view editor"/>
+                            <ComboBoxItem Content="Sidebar navigation"/>
+                            <ComboBoxItem Content="Tabbed documents"/>
+                            <ComboBoxItem Content="Dashboard"/>
+                        </ComboBox>
+                        <TextBlock Text="Application theme" Foreground="#90A4B8" Margin="0,7,0,3"/>
+                        <ComboBox x:Name="ThemeSelector" SelectedIndex="0" Height="26" ToolTip="Dark or light colours in generated applications and preview.">
+                            <ComboBoxItem Content="Jolly dark"/>
+                            <ComboBoxItem Content="Jolly light"/>
+                        </ComboBox>
+                        <TextBlock Text="Toolbar appearance" Foreground="#90A4B8" Margin="0,7,0,3"/>
+                        <ComboBox x:Name="ToolbarStyleSelector" SelectedIndex="0" Height="26" ToolTip="Select the toolbar button appearance generated for new applications.">
+                            <ComboBoxItem Content="Rounded buttons"/>
+                            <ComboBoxItem Content="Flat buttons"/>
+                            <ComboBoxItem Content="Icon toolbar"/>
+                        </ComboBox>
+                        <CheckBox x:Name="MenuSeparators" Content="Section separators" IsChecked="True" Style="{StaticResource OptionStyle}" ToolTip="Add compact horizontal dividers between the title, menu, toolbar and main panel."/>
+                        <TextBlock Text="Status bar fields" Foreground="#90A4B8" Margin="0,7,0,3"/>
+                        <WrapPanel>
+                            <CheckBox x:Name="StatusMessageOption" Content="Message" IsChecked="True" Style="{StaticResource OptionStyle}" Margin="0,0,12,0"/>
+                            <CheckBox x:Name="StatusProgressOption" Content="Progress" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <CheckBox x:Name="StatusDurationOption" Content="Duration" Style="{StaticResource OptionStyle}" Margin="0,0,12,0"/>
+                            <CheckBox x:Name="StatusVersionOption" Content="Version" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                        </WrapPanel>
                         <TextBlock x:Name="HeadingPreview" FontSize="16" FontWeight="SemiBold" Height="22" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, ElementName=AppName}"/>
                     </StackPanel>
                 </Border>
@@ -170,17 +204,30 @@
                     <StackPanel>
                         <TextBlock Text="Starter infrastructure" FontWeight="SemiBold" Margin="0,0,0,5"/>
                         <UniformGrid Columns="2">
+                            <CheckBox x:Name="OptStarterCommands" Content="Document commands + shortcuts" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptMvvm" Content="MVVM starter" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptRelay" Content="RelayCommand" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptAsync" Content="AsyncRelayCommand" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptLogging" Content="File logger" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                            <CheckBox x:Name="OptPerformanceTiming" Content="Performance timing" IsChecked="True" Style="{StaticResource OptionStyle}" ToolTip="Generate a Stopwatch-based operation timer integrated with the logger."/>
                             <CheckBox x:Name="OptLogViewer" Content="Log viewer" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptSettings" Content="JSON settings" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptWindowState" Content="Window state persistence" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptExceptions" Content="Global exception handling" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptDialogs" Content="Themed dialogs" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                             <CheckBox x:Name="OptStatus" Content="Status and progress" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                            <CheckBox x:Name="OptRecentFiles" Content="Recent files module" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                            <CheckBox x:Name="OptNotifications" Content="Notifications module" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                            <CheckBox x:Name="OptSingleInstance" Content="Single-instance app" Style="{StaticResource OptionStyle}"/>
+                            <CheckBox x:Name="OptDiagnostics" Content="Diagnostics + log export" IsChecked="True" Style="{StaticResource OptionStyle}"/>
+                            <CheckBox x:Name="OptGenerateTests" Content="Generate test project" IsChecked="True" Style="{StaticResource OptionStyle}"/>
                         </UniformGrid>
+                        <DockPanel Margin="0,9,0,4" LastChildFill="True">
+                            <TextBlock DockPanel.Dock="Left" Text="Live preview" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Left" Content="Validate" Click="ValidateProject" Padding="8,3" Margin="4,0,8,0"/>
+                            <Button DockPanel.Dock="Right" Content="Open preview" Click="OpenPreview" Padding="8,3"/>
+                        </DockPanel>
+                        <local:LivePreviewControl x:Name="EmbeddedPreview" Height="165"/>
                     </StackPanel>
                 </Border>
             </Grid>

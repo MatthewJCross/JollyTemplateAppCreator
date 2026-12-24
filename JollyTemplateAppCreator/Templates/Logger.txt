@@ -38,6 +38,8 @@ namespace __NS__.Services
             }
         }
 
+        __TIMER_FACTORY__
+
         public static void Debug(string message) => Write(LogLevel.Debug, message);
 
         public static void Info(string message) => Write(LogLevel.Information, message);
